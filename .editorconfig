@@ -1,0 +1,33 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.cs]
+indent_size = 4
+insert_final_newline = unset
+
+[*.{csproj,json,js}]
+indent_size = 2
+
+[*.csproj]
+insert_final_newline = unset
+
+[src/*/*.csproj]
+charset = utf-8-bom
+
+[*.{ps1,py}]
+indent_size = 4
+
+# License texts are kept as their authors wrote them, ZIP fixtures are binary, and bin/obj are build output.
+[{LICENSE-APACHE,LICENSE-MIT,*.zip,**/bin/**,**/obj/**}]
+charset = unset
+end_of_line = unset
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = unset
+insert_final_newline = unset
