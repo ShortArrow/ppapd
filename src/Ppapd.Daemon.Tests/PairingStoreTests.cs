@@ -101,6 +101,7 @@ public sealed class PairingStoreTests : IDisposable
             Assert.Equal(["Sample-Pass-2026", "別の候補"], store.PasswordsFor(Key("<zip>")).Single().Candidates);
             Assert.Equal(DeliveryState.Waiting, store.StateOf("<pw>"));
         }
+        SqliteConnection.ClearAllPools();
 
         var raw = File.ReadAllBytes(DatabasePath);
         Assert.Equal(-1, raw.AsSpan().IndexOf("Sample-Pass-2026"u8));
