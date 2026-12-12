@@ -13,7 +13,7 @@ public static class ZipRepacker
     /// and carries the SHA-256 of <paramref name="encryptedZip"/> in lowercase hexadecimal as its comment.
     /// </summary>
     /// <remarks>
-    /// Precondition: <paramref name="encryptedZip"/> has already passed <see cref="ZipExtractor.Extract"/>
+    /// Precondition: <paramref name="encryptedZip"/> has already passed <see cref="ZipExtractor.Extract(Stream, DirectoryInfo, string)"/>
     /// without a <see cref="ZipSlipException"/> or a <see cref="ZipTooLargeException"/>. This method checks neither
     /// entry names for Zip Slip (F-4.3) nor the extraction limits (F-4.6), and copies every entry into the new archive as it is.
     /// </remarks>

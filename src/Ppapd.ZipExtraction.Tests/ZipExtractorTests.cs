@@ -201,10 +201,6 @@ public sealed class ZipExtractorTests : IDisposable
         Assert.Empty(destination.EnumerateFileSystemInfos("*", SearchOption.AllDirectories));
     }
 
-    /// <summary>
-    /// Flips one byte of <paramref name="entryName"/>'s AES-encrypted data, just after its 16-byte salt and
-    /// 2-byte password verifier, so the password still passes but the content no longer matches its authentication code.
-    /// </summary>
     [Theory]
     [InlineData("ppap-zipcrypto-utf8.zip", true)]
     [InlineData("ppap-aes256-cp932.zip", true)]
@@ -216,6 +212,77 @@ public sealed class ZipExtractorTests : IDisposable
         Assert.Equal(encrypted, ZipExtractor.IsEncrypted(zip));
     }
 
+    [Fact]
+    public void Telling_whether_a_zip_whose_header_rewinds_onto_itself_is_encrypted_fails_instead_of_running_forever()
+    {
+        using var zip = ZipWhoseHeaderRewindsOntoItself();
+
+        Assert.NotNull(WithinTenSeconds(() => ZipExtractor.IsEncrypted(zip)));
+    }
+
+    [Fact]
+    public void Extracting_a_zip_whose_header_rewinds_onto_itself_fails_instead_of_running_forever_and_writes_nothing()
+    {
+        using var zip = ZipWhoseHeaderRewindsOntoItself();
+
+        Assert.NotNull(WithinTenSeconds(() => ZipExtractor.Extract(zip, destination)));
+        Assert.Empty(WrittenFiles());
+    }
+
+    /// <summary>The exception <paramref name="action"/> throws; fails the test if it has not finished within ten seconds.</summary>
+    private static Exception? WithinTenSeconds(Action action)
+    {
+        var run = Task.Run(() => Record.Exception(action));
+        Assert.True(run.Wait(TimeSpan.FromSeconds(10)), "The call did not finish within ten seconds.");
+        return run.Result;
+    }
+
+    /// <summary>
+    /// A ZIP whose end-of-central-directory record points at its only local file header, which defers its compressed
+    /// size to a Zip64 extra field holding minus its own length, so that seeking past the entry lands on the same header.
+    /// </summary>
+    private static MemoryStream ZipWhoseHeaderRewindsOntoItself()
+    {
+        var name = "a"u8.ToArray();
+        var extra = new byte[12];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(extra, 0x0001);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(extra.AsSpan(2), 8);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(extra.AsSpan(4), -(30 + name.Length + extra.Length));
+
+        var zip = new MemoryStream();
+        using (var writer = new BinaryWriter(zip, Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write(0x04034b50u);
+            writer.Write((ushort)20);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0x21);
+            writer.Write(0u);
+            writer.Write(uint.MaxValue);
+            writer.Write(0u);
+            writer.Write((ushort)name.Length);
+            writer.Write((ushort)extra.Length);
+            writer.Write(name);
+            writer.Write(extra);
+
+            writer.Write(0x06054b50u);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)1);
+            writer.Write((ushort)1);
+            writer.Write(0u);
+            writer.Write(0u);
+            writer.Write((ushort)0);
+        }
+        zip.Position = 0;
+        return zip;
+    }
+
+    /// <summary>
+    /// Flips one byte of <paramref name="entryName"/>'s AES-encrypted data, just after its 16-byte salt and
+    /// 2-byte password verifier, so the password still passes but the content no longer matches its authentication code.
+    /// </summary>
     private static void AlterFirstEncryptedByte(MemoryStream zip, string entryName)
     {
         var bytes = zip.GetBuffer().AsSpan(0, (int)zip.Length);
