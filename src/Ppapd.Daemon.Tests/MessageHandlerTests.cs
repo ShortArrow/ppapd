@@ -228,6 +228,33 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void A_mail_whose_received_time_cannot_be_read_is_answered_with_an_error_and_logged_without_the_text_it_carried()
+    {
+        var mail = Mail();
+        mail["received"] = "taro@example.co.jp wrote this";
+
+        var reply = Handler.Handle(Request("download", ("mail", mail), ("path", SaveDownload("図面.pdf", "pdf\n"))));
+
+        Assert.False((bool)reply["ok"]!);
+        Assert.False(DeliveryFolder.Exists);
+        Assert.Contains(log, line => line.Contains(nameof(FormatException)));
+        Assert.DoesNotContain(log, line => line.Contains("taro@example.co.jp"));
+    }
+
+    [Fact]
+    public void A_password_mail_whose_passwords_hold_something_other_than_text_is_answered_with_an_error_and_pairs_with_nothing()
+    {
+        var mail = PasswordMail(passwords: ["Sample-Pass-2026"]);
+        mail["passwords"] = new JsonArray("Sample-Pass-2026", 2026);
+
+        var refused = Handler.Handle(mail);
+        var reply = Handler.Handle(Request("download", ("mail", Mail(received: Received.AddMinutes(2))), ("path", SaveEncryptedZip())));
+
+        Assert.False((bool)refused["ok"]!);
+        Assert.Equal("waiting", (string)reply["state"]!);
+    }
+
+    [Fact]
     public void When_rules_yaml_cannot_be_read_a_message_that_needs_it_is_answered_with_an_error_and_logged()
     {
         settings = () => throw new InvalidRulesException("rules.yaml needs projects_root.");
