@@ -156,6 +156,18 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void An_encrypted_zip_whose_extension_is_in_capitals_waits_like_any_other()
+    {
+        var path = Path.Combine(downloads.FullName, "見積書.ZIP");
+        File.Copy(SaveEncryptedZip(), path);
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("waiting", (string)reply["state"]!);
+        Assert.False(DeliveryFolder.Exists);
+    }
+
+    [Fact]
     public void Status_gives_the_state_of_each_mail()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveDownload("図面.pdf", "pdf\n"))));
