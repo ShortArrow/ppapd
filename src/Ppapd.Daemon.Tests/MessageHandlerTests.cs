@@ -156,6 +156,18 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void An_encrypted_zip_whose_extension_is_in_capitals_waits_like_any_other()
+    {
+        var path = Path.Combine(downloads.FullName, "見積書.ZIP");
+        File.Copy(SaveEncryptedZip(), path);
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("waiting", (string)reply["state"]!);
+        Assert.False(DeliveryFolder.Exists);
+    }
+
+    [Fact]
     public void Status_gives_the_state_of_each_mail()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveDownload("図面.pdf", "pdf\n"))));
@@ -213,6 +225,33 @@ public sealed class MessageHandlerTests : IDisposable
         var reply = Handler.Handle(Request("download", ("mail", Mail())));
 
         Assert.False((bool)reply["ok"]!);
+    }
+
+    [Fact]
+    public void A_mail_whose_received_time_cannot_be_read_is_answered_with_an_error_and_logged_without_the_text_it_carried()
+    {
+        var mail = Mail();
+        mail["received"] = "taro@example.co.jp wrote this";
+
+        var reply = Handler.Handle(Request("download", ("mail", mail), ("path", SaveDownload("図面.pdf", "pdf\n"))));
+
+        Assert.False((bool)reply["ok"]!);
+        Assert.False(DeliveryFolder.Exists);
+        Assert.Contains(log, line => line.Contains(nameof(FormatException)));
+        Assert.DoesNotContain(log, line => line.Contains("taro@example.co.jp"));
+    }
+
+    [Fact]
+    public void A_password_mail_whose_passwords_hold_something_other_than_text_is_answered_with_an_error_and_pairs_with_nothing()
+    {
+        var mail = PasswordMail(passwords: ["Sample-Pass-2026"]);
+        mail["passwords"] = new JsonArray("Sample-Pass-2026", 2026);
+
+        var refused = Handler.Handle(mail);
+        var reply = Handler.Handle(Request("download", ("mail", Mail(received: Received.AddMinutes(2))), ("path", SaveEncryptedZip())));
+
+        Assert.False((bool)refused["ok"]!);
+        Assert.Equal("waiting", (string)reply["state"]!);
     }
 
     [Fact]
