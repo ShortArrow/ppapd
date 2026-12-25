@@ -42,7 +42,7 @@ public sealed class WorkFolders(DirectoryInfo root)
     /// partway. Folders other daemons are using are kept, and one that cannot be deleted yet is skipped, so that such a
     /// folder does not keep the daemon from starting.
     /// </summary>
-    /// <exception cref="UnauthorizedAccessException">The lock file of a folder cannot be opened for a reason other than another process holding it.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to the root, or to the lock file of a folder, is denied.</exception>
     public void RemoveLeftovers()
     {
         if (!root.Exists)
