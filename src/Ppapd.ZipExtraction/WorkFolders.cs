@@ -66,7 +66,7 @@ public sealed class WorkFolders(DirectoryInfo root)
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // Something else still holds a file in it; the next start tries again.
+                // It cannot be deleted yet, for instance while something else holds a file in it; the next start tries again.
             }
         }
     }
