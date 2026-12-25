@@ -201,10 +201,6 @@ public sealed class ZipExtractorTests : IDisposable
         Assert.Empty(destination.EnumerateFileSystemInfos("*", SearchOption.AllDirectories));
     }
 
-    /// <summary>
-    /// Flips one byte of <paramref name="entryName"/>'s AES-encrypted data, just after its 16-byte salt and
-    /// 2-byte password verifier, so the password still passes but the content no longer matches its authentication code.
-    /// </summary>
     [Theory]
     [InlineData("ppap-zipcrypto-utf8.zip", true)]
     [InlineData("ppap-aes256-cp932.zip", true)]
@@ -216,6 +212,10 @@ public sealed class ZipExtractorTests : IDisposable
         Assert.Equal(encrypted, ZipExtractor.IsEncrypted(zip));
     }
 
+    /// <summary>
+    /// Flips one byte of <paramref name="entryName"/>'s AES-encrypted data, just after its 16-byte salt and
+    /// 2-byte password verifier, so the password still passes but the content no longer matches its authentication code.
+    /// </summary>
     private static void AlterFirstEncryptedByte(MemoryStream zip, string entryName)
     {
         var bytes = zip.GetBuffer().AsSpan(0, (int)zip.Length);
