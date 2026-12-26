@@ -21,7 +21,7 @@ internal sealed class DeliveryLedger : IDisposable
     {
         connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString());
         connection.Open();
-        Execute("""
+        connection.Execute("""
             CREATE TABLE IF NOT EXISTS deliveries (
                 message_id TEXT NOT NULL,
                 sha256 TEXT NOT NULL,
@@ -30,7 +30,7 @@ internal sealed class DeliveryLedger : IDisposable
                 blocked INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (message_id, sha256))
             """);
-        Execute("""
+        connection.Execute("""
             CREATE TABLE IF NOT EXISTS opened_by_password_mails (
                 password_message_id TEXT NOT NULL,
                 zip_message_id TEXT NOT NULL,
@@ -40,7 +40,7 @@ internal sealed class DeliveryLedger : IDisposable
 
     /// <summary>Records <paramref name="delivery"/>, its hash in lowercase.</summary>
     /// <exception cref="SqliteException">The same file from the same mail is already recorded; F-6.5 has the caller check <see cref="Has"/> first.</exception>
-    public void Record(Delivery delivery) => Execute(
+    public void Record(Delivery delivery) => connection.Execute(
         "INSERT INTO deliveries (message_id, sha256, folder, file_names, blocked) VALUES ($message, $sha, $folder, $names, $blocked)",
         ("$message", delivery.MessageId),
         ("$sha", delivery.Sha256.ToLowerInvariant()),
@@ -51,7 +51,7 @@ internal sealed class DeliveryLedger : IDisposable
     /// <summary>Whether the file of hash <paramref name="sha256"/> from mail <paramref name="messageId"/> was delivered (F-6.5).</summary>
     public bool Has(string messageId, string sha256)
     {
-        using var command = Command(
+        using var command = connection.Command(
             "SELECT 1 FROM deliveries WHERE message_id = $message AND sha256 = $sha",
             ("$message", messageId), ("$sha", sha256.ToLowerInvariant()));
         return command.ExecuteScalar() is not null;
@@ -60,7 +60,7 @@ internal sealed class DeliveryLedger : IDisposable
     /// <summary>Every delivery of mail <paramref name="messageId"/>, in the order recorded.</summary>
     public IReadOnlyList<Delivery> DeliveriesOf(string messageId)
     {
-        using var command = Command(
+        using var command = connection.Command(
             "SELECT sha256, folder, file_names, blocked FROM deliveries WHERE message_id = $message ORDER BY rowid",
             ("$message", messageId));
         using var reader = command.ExecuteReader();
@@ -82,7 +82,7 @@ internal sealed class DeliveryLedger : IDisposable
     /// </summary>
     public DeliveryState StateOf(string messageId)
     {
-        using var command = Command(
+        using var command = connection.Command(
             "SELECT COUNT(*), COALESCE(MAX(blocked), 0) FROM deliveries WHERE message_id = $message",
             ("$message", messageId));
         using var reader = command.ExecuteReader();
@@ -96,14 +96,14 @@ internal sealed class DeliveryLedger : IDisposable
     /// Records that the candidates of password mail <paramref name="passwordMessageId"/> opened the ZIP of mail
     /// <paramref name="zipMessageId"/> (F-6.4); recording it again changes nothing. No password is kept.
     /// </summary>
-    public void RecordOpened(string passwordMessageId, string zipMessageId) => Execute(
+    public void RecordOpened(string passwordMessageId, string zipMessageId) => connection.Execute(
         "INSERT OR IGNORE INTO opened_by_password_mails (password_message_id, zip_message_id) VALUES ($password, $zip)",
         ("$password", passwordMessageId), ("$zip", zipMessageId));
 
     /// <summary>The ZIP mails whose ZIPs the candidates of password mail <paramref name="passwordMessageId"/> opened, in the order recorded (F-3.7).</summary>
     public IReadOnlyList<string> ZipMailsOpenedBy(string passwordMessageId)
     {
-        using var command = Command(
+        using var command = connection.Command(
             "SELECT zip_message_id FROM opened_by_password_mails WHERE password_message_id = $password ORDER BY rowid",
             ("$password", passwordMessageId));
         using var reader = command.ExecuteReader();
@@ -116,21 +116,4 @@ internal sealed class DeliveryLedger : IDisposable
     }
 
     public void Dispose() => connection.Dispose();
-
-    private void Execute(string sql, params (string Name, object Value)[] parameters)
-    {
-        using var command = Command(sql, parameters);
-        command.ExecuteNonQuery();
-    }
-
-    private SqliteCommand Command(string sql, params (string Name, object Value)[] parameters)
-    {
-        var command = connection.CreateCommand();
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-        return command;
-    }
 }
