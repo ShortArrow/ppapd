@@ -107,6 +107,18 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Downloading_the_same_zip_of_the_same_mail_again_delivers_nothing_more()
+    {
+        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Single(ledger.DeliveriesOf("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void A_zip_whose_files_cannot_take_the_internet_mark_is_still_delivered_and_the_failure_is_logged()
     {
         var path = SaveZip("図面一式.zip", "図面/A-001.txt");
@@ -565,6 +577,17 @@ public sealed class MessageHandlerTests : IDisposable
         var reply = Handler.Handle(PasswordMail(conversation: "c2", from: "hanako@example.co.jp", passwords: ["Sample-Pass-2026"]));
 
         Assert.Equal("delivered", (string)reply["state"]!);
+    }
+
+    [Fact]
+    public void A_password_mail_of_another_organization_that_came_first_is_not_tried_on_the_zip()
+    {
+        Handler.Handle(PasswordMail(conversation: "c2", from: "someone@other.example", passwords: ["Sample-Pass-2026"]));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        Assert.Equal("waiting", (string)reply["state"]!);
+        Assert.False(DeliveryFolder.Exists);
     }
 
     [Fact]
