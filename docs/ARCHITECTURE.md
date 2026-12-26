@@ -63,7 +63,7 @@ sequenceDiagram
     US-->>U: トースト通知
 ```
 
-ブラウザ拡張は Outlook の認証トークンを扱わず、添付の中身を自分では取得しない。Outlook の画面で添付をクリックしてダウンロードさせ、保存されたファイルを受け取る。2 つ目以降の添付を保存させるには、Outlook のサイトに Chrome の自動ダウンロードが許可されている必要がある。理由は [ADR 002](adr/002-attachments-via-downloads.md) にある。
+ブラウザ拡張は Outlook の認証トークンを扱わず、添付の中身を自分では取得しない。ブラウザ拡張が Outlook の画面で添付をクリックしてダウンロードさせ、デーモンが保存されたファイルを受け取る。2 つ目以降の添付を保存させるには、Outlook のサイトに Chrome の自動ダウンロードが許可されている必要がある。理由は [ADR 002](adr/002-attachments-via-downloads.md) にある。
 
 ### PPAP（R-3）: ZIP メールが先に届いた場合
 
@@ -158,7 +158,7 @@ sequenceDiagram
 | 待機中の ZIP の記録（ダウンロードフォルダの下のパス、SHA-256、MessageId、`ConversationId`、受信日時、アドレスとドメインの HMAC-SHA256、ZIP メールから決めた配送先パス、待機中・解凍失敗・不一致のどれか） | SQLite（`%LOCALAPPDATA%\ppapd\ppapd.db`） | ペアが揃うまで、または破棄期限まで |
 | 待機中の暗号化された ZIP | ダウンロードフォルダ | ペアが揃うまで |
 | 待機中のパスワード候補（DPAPI で暗号化） | SQLite（`%LOCALAPPDATA%\ppapd\ppapd.db`） | 解凍を試すまで、または破棄期限まで |
-| 配送台帳（MessageId、ファイルの SHA-256、配送先パス、ファイル名一覧、ブロックした ZIP か。候補で ZIP を開いたパスワードメールの MessageId と、開いた ZIP メールの MessageId） | SQLite（`%LOCALAPPDATA%\ppapd\ppapd.db`） | 無期限 |
+| 配送台帳（MessageId、ファイルの SHA-256、配送先パス、ファイル名一覧、ZIP をブロックしたかどうか。パスワード候補で ZIP を開いた場合は、その候補を含むパスワードメールの MessageId と、その ZIP に対応する ZIP メールの MessageId） | SQLite（`%LOCALAPPDATA%\ppapd\ppapd.db`） | 無期限 |
 | HMAC の鍵 | 鍵ファイル `%LOCALAPPDATA%\ppapd\hmac.key`（利用者本人だけが復号できるように DPAPI で保護） | 無期限 |
 | 振り分けの規則、送信者の別名 | `%LOCALAPPDATA%\ppapd\rules.yaml` | 利用者が編集する |
 | エラーの記録（規則、パス、例外の型。本文、パスワード、件名、平文のアドレスは書かない） | `%LOCALAPPDATA%\ppapd\ppapd.log` | 利用者が消すまで |
