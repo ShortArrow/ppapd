@@ -76,6 +76,28 @@ public sealed class ZipExtractorTests : IDisposable
     }
 
     [Fact]
+    public void Extracting_a_zip_with_an_entry_holding_a_part_of_two_periods_writes_nothing_even_when_it_would_stay_inside()
+    {
+        using var zip = ZipWith("readme.txt", "sub/../inside.txt");
+
+        Assert.Throws<ZipSlipException>(() => ZipExtractor.Extract(zip, destination));
+
+        Assert.Empty(WrittenFiles());
+    }
+
+    [Fact]
+    public void Extracting_onto_a_file_already_there_fails_and_keeps_that_file()
+    {
+        var existing = Path.Combine(destination.FullName, "readme.txt");
+        File.WriteAllText(existing, "kept\n");
+        using var zip = ZipWith("readme.txt");
+
+        Assert.Throws<IOException>(() => ZipExtractor.Extract(zip, destination));
+
+        Assert.Equal("kept\n", File.ReadAllText(existing));
+    }
+
+    [Fact]
     public void Extracting_an_entry_under_a_part_of_two_periods_and_a_space_stays_inside_the_destination()
     {
         var nestedDestination = destination.CreateSubdirectory("a").CreateSubdirectory("b");

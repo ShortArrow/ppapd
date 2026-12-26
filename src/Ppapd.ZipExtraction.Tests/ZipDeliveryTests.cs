@@ -147,6 +147,90 @@ public sealed class ZipDeliveryTests : IDisposable
         Assert.Equal(SampleFixtures.ExpectedFiles().Keys, real.Entries.Where(entry => !entry.FullName.EndsWith('/')).Select(entry => entry.FullName).Order(StringComparer.Ordinal));
     }
     [Fact]
+    public void A_zip_already_there_with_the_same_comment_names_and_contents_stands_in_for_the_repacked_one()
+    {
+        var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
+        SaveLookAlike(zip);
+
+        ZipDelivery.Deliver(zip, destination, SampleFixtures.Password, Work);
+
+        Assert.False(File.Exists(NumberedRepack(zip)));
+    }
+
+    [Fact]
+    public void A_look_alike_zip_with_another_comment_does_not_stand_in_for_the_repacked_one()
+    {
+        var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
+        SaveLookAlike(zip, comment: new string('0', 64));
+
+        ZipDelivery.Deliver(zip, destination, SampleFixtures.Password, Work);
+
+        Assert.True(File.Exists(NumberedRepack(zip)));
+    }
+
+    [Fact]
+    public void A_look_alike_zip_with_a_file_under_another_name_does_not_stand_in_for_the_repacked_one()
+    {
+        var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
+        SaveLookAlike(zip, rename: name => name == "readme.txt" ? "readme2.txt" : name);
+
+        ZipDelivery.Deliver(zip, destination, SampleFixtures.Password, Work);
+
+        Assert.True(File.Exists(NumberedRepack(zip)));
+    }
+
+    [Fact]
+    public void A_look_alike_zip_with_a_file_of_the_same_size_but_other_content_does_not_stand_in_for_the_repacked_one()
+    {
+        var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
+        SaveLookAlike(zip, alter: (name, content) =>
+        {
+            if (name == "readme.txt")
+            {
+                content[0] ^= 0xFF;
+            }
+            return content;
+        });
+
+        ZipDelivery.Deliver(zip, destination, SampleFixtures.Password, Work);
+
+        Assert.True(File.Exists(NumberedRepack(zip)));
+    }
+
+    private string NumberedRepack(FileInfo zip) =>
+        Path.Combine(destination.FullName, Path.GetFileNameWithoutExtension(zip.Name) + "_1.zip");
+
+    /// <summary>
+    /// Saves where the repacked ZIP of <paramref name="zip"/> goes a ZIP made from the real repacked one, with its comment,
+    /// entry names and contents changed as asked.
+    /// </summary>
+    private void SaveLookAlike(FileInfo zip, string? comment = null, Func<string, string>? rename = null, Func<string, byte[], byte[]>? alter = null)
+    {
+        var scratch = Directory.CreateTempSubdirectory("ppapd-test-");
+        try
+        {
+            ZipDelivery.Deliver(zip, scratch, SampleFixtures.Password, Work);
+            using var real = ZipFile.OpenRead(Path.Combine(scratch.FullName, zip.Name));
+            using var lookAlike = ZipFile.Open(Path.Combine(destination.FullName, zip.Name), ZipArchiveMode.Create);
+            lookAlike.Comment = comment ?? real.Comment;
+            foreach (var entry in real.Entries)
+            {
+                using var content = new MemoryStream();
+                using (var source = entry.Open())
+                {
+                    source.CopyTo(content);
+                }
+                using var stream = lookAlike.CreateEntry(rename?.Invoke(entry.FullName) ?? entry.FullName).Open();
+                stream.Write(alter?.Invoke(entry.FullName, content.ToArray()) ?? content.ToArray());
+            }
+        }
+        finally
+        {
+            scratch.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void A_look_alike_zip_whose_entry_holds_more_than_its_header_says_is_read_no_further_than_the_repacked_one()
     {
         var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
