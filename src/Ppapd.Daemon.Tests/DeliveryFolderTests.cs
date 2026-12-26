@@ -45,6 +45,22 @@ public sealed class DeliveryFolderTests
         Assert.Equal(Path.Combine(Root, "Accounting", "ExampleNet-Someone", "20261112"), folder.FullName);
     }
 
+    [Fact]
+    public void A_sender_domain_in_capitals_matches_the_rule_and_the_alias_written_in_small_letters()
+    {
+        var folder = DeliveryFolder.For(Rules, new MailMetadata("taro@EXAMPLE.CO.JP", "【P-12345】図面送付", November12)).Folder;
+
+        Assert.Equal(Path.Combine(Root, "P-12345", "ExampleCorp", "20261112"), folder.FullName);
+    }
+
+    [Fact]
+    public void A_sender_address_in_capitals_takes_the_alias_written_for_it_in_small_letters()
+    {
+        var folder = DeliveryFolder.For(Rules, new MailMetadata("Someone@Example.NET", "見積書の送付", November12)).Folder;
+
+        Assert.Equal(Path.Combine(Root, "Accounting", "ExampleNet-Someone", "20261112"), folder.FullName);
+    }
+
     [Theory]
     [InlineData("【..】図面送付", "_")]
     [InlineData("【.】図面送付", "_")]
@@ -54,6 +70,10 @@ public sealed class DeliveryFolderTests
     [InlineData("【con】図面送付", "_con")]
     [InlineData("【LPT9】図面送付", "_LPT9")]
     [InlineData("【COM10】図面送付", "COM10")]
+    [InlineData("【COM1】図面送付", "_COM1")]
+    [InlineData("【com9.log】図面送付", "_com9.log")]
+    [InlineData("【CON .txt】図面送付", "_CON .txt")]
+    [InlineData("【A\tB\u0001C】図面送付", "A_B_C")]
     [InlineData("【A/B\\C:D*E?F\"G<H>I|J】図面送付", "A_B_C_D_E_F_G_H_I_J")]
     [InlineData("【..\\..\\Windows】図面送付", ".._.._Windows")]
     [InlineData("【】図面送付", "_")]
@@ -134,6 +154,14 @@ public sealed class DeliveryFolderTests
         var outside = Path.Combine(Root, "..", "elsewhere");
 
         Assert.Throws<OutsideProjectsRootException>(() => DeliveryFolder.EnsureUnderRoot(outside, Root));
+    }
+
+    [Fact]
+    public void A_folder_under_the_projects_root_written_in_other_letter_case_is_accepted()
+    {
+        var folder = DeliveryFolder.EnsureUnderRoot(Path.Combine(Root.ToUpperInvariant(), "P-12345"), Root);
+
+        Assert.Equal(Path.Combine(Root.ToUpperInvariant(), "P-12345"), folder.FullName);
     }
 
     [Fact]
