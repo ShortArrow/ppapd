@@ -293,6 +293,34 @@ public sealed class ZipDeliveryTests : IDisposable
     }
 
     [Fact]
+    public void Copying_failing_partway_removes_the_folders_made_for_the_files_copied_before_it()
+    {
+        File.WriteAllText(Path.Combine(destination.FullName, "図面"), "a file where the zip has a folder\n");
+        var zip = SaveZipWith("見積書.zip", "a/readme.txt", "図面/A-001.txt");
+
+        Assert.ThrowsAny<IOException>(() => ZipDelivery.Deliver(zip, destination, password: null, Work));
+
+        Assert.Equal(["図面"], destination.EnumerateFileSystemInfos().Select(info => info.Name));
+    }
+
+    [Fact]
+    public void A_file_found_already_there_is_left_as_it_is_and_is_not_given_the_mark_of_the_zip()
+    {
+        File.WriteAllText(Path.Combine(destination.FullName, "readme.txt"), "sample\n");
+        var zip = SaveZipWith("見積書.zip", "readme.txt", "図面.txt");
+        var marked = new List<string>();
+
+        var result = ZipDelivery.Deliver(zip, destination, password: null, Work, applyMark: (file, _) =>
+        {
+            marked.Add(file.Name);
+            return true;
+        });
+
+        Assert.Equal(["readme.txt"], result.Found);
+        Assert.Equal(["図面.txt"], marked);
+    }
+
+    [Fact]
     public void Delivering_lists_the_files_it_wrote_relative_to_the_destination_numbered_as_written()
     {
         File.WriteAllText(Path.Combine(destination.FullName, "readme.txt"), "different\n");

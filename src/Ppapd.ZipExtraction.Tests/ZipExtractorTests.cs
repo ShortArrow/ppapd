@@ -146,6 +146,17 @@ public sealed class ZipExtractorTests : IDisposable
     }
 
     [Fact]
+    public void Folder_entries_count_toward_the_most_entries_a_zip_may_hold()
+    {
+        using var zip = ZipOf(new Dictionary<string, byte[]> { ["sub/"] = [], ["sub/a.txt"] = "sample\n"u8.ToArray(), ["sub/b.txt"] = "sample\n"u8.ToArray() });
+        var limits = new ExtractionLimits(MaxTotalBytes: 100, MaxEntries: 2);
+
+        Assert.Throws<ZipTooLargeException>(() => ZipExtractor.Extract(zip, destination, null, limits));
+
+        Assert.Empty(destination.EnumerateFileSystemInfos());
+    }
+
+    [Fact]
     public void Extracting_past_the_byte_limit_removes_what_this_zip_wrote_and_keeps_what_was_there()
     {
         File.WriteAllText(Path.Combine(destination.FullName, "existing.txt"), "kept\n");
