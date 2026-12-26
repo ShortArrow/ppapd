@@ -57,6 +57,27 @@ public sealed class NativeMessageTests
     }
 
     [Fact]
+    public void A_negative_length_is_refused()
+    {
+        var header = new byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(header, -1);
+
+        Assert.Throws<InvalidDataException>(() => NativeMessage.Read(new MemoryStream(header)));
+    }
+
+    [Fact]
+    public void A_reply_of_exactly_what_chrome_accepts_from_a_host_is_written()
+    {
+        var stream = new MemoryStream();
+        var empty = Encoding.UTF8.GetByteCount(new JsonObject { ["data"] = "" }.ToJsonString());
+        var largest = new JsonObject { ["data"] = new string('a', NativeMessage.MaxOutgoingBytes - empty) };
+
+        NativeMessage.Write(stream, largest);
+
+        Assert.Equal(4 + NativeMessage.MaxOutgoingBytes, stream.Length);
+    }
+
+    [Fact]
     public void A_body_that_is_not_a_json_object_is_refused()
     {
         var body = Encoding.UTF8.GetBytes("[1,2]");

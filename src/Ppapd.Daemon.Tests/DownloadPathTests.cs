@@ -54,6 +54,23 @@ public sealed class DownloadPathTests : IDisposable
     }
 
     [Fact]
+    public void A_data_stream_that_exists_on_a_file_under_the_download_folder_is_refused()
+    {
+        var stream = Path.Combine(downloads.FullName, "a.zip") + ":hidden";
+        File.WriteAllText(stream, "hidden\n");
+
+        Assert.Throws<OutsideDownloadFolderException>(() => DownloadPath.Accept(stream, downloads));
+    }
+
+    [Fact]
+    public void A_path_written_in_other_letter_case_than_the_download_folder_is_accepted()
+    {
+        var path = Path.Combine(downloads.FullName.ToUpperInvariant(), "a.zip");
+
+        Assert.Equal(path, DownloadPath.Accept(path, downloads).FullName);
+    }
+
+    [Fact]
     public void A_relative_path_is_refused()
     {
         Assert.Throws<OutsideDownloadFolderException>(() => DownloadPath.Accept("a.zip", downloads));
