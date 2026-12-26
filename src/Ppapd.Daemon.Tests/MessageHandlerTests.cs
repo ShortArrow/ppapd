@@ -546,6 +546,28 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Reopening_a_password_mail_gives_the_most_pressing_state_of_the_zip_mail_it_opened()
+    {
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveZip("抜け出す.zip", "../外.txt"))));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("blocked", (string)reply["state"]!);
+    }
+
+    [Fact]
+    public void A_password_mail_from_another_person_of_the_same_organization_in_another_conversation_opens_the_zip()
+    {
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        var reply = Handler.Handle(PasswordMail(conversation: "c2", from: "hanako@example.co.jp", passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+    }
+
+    [Fact]
     public void A_password_mail_whose_candidates_all_failed_is_not_recorded_as_having_opened_a_zip()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
@@ -660,11 +682,12 @@ public sealed class MessageHandlerTests : IDisposable
     };
 
     private static JsonObject PasswordMail(
-        string conversation = "c1", DateTimeOffset? received = null, string messageId = "<pw@example.co.jp>", params string[] passwords)
+        string conversation = "c1", DateTimeOffset? received = null, string messageId = "<pw@example.co.jp>",
+        string from = "taro@example.co.jp", params string[] passwords)
     {
         var request = Request(
             "process",
-            ("mail", Mail(subject: "パスワードのお知らせ", messageId: messageId, conversation: conversation, received: received ?? Received.AddMinutes(1))),
+            ("mail", Mail(subject: "パスワードのお知らせ", messageId: messageId, conversation: conversation, from: from, received: received ?? Received.AddMinutes(1))),
             ("body", "お世話になっております。パスワード：" + string.Join(" ", passwords)));
         request["passwords"] = new JsonArray(passwords.Select(password => (JsonNode)password).ToArray());
         return request;
