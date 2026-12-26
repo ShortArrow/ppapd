@@ -46,6 +46,43 @@ public sealed class DeliveryFolderTests
     }
 
     [Fact]
+    public void An_alias_for_the_address_wins_over_the_alias_for_the_domain_of_that_same_address()
+    {
+        var rules = Rules with { Senders = [.. Rules.Senders, new SenderAlias(Domain: null, Address: "taro@example.co.jp", Name: "Taro")] };
+
+        var folder = DeliveryFolder.For(rules, new MailMetadata("taro@example.co.jp", "【P-12345】図面送付", November12)).Folder;
+
+        Assert.Equal(Path.Combine(Root, "P-12345", "Taro", "20261112"), folder.FullName);
+    }
+
+    [Fact]
+    public void A_rule_with_a_domain_and_a_subject_does_not_match_the_subject_from_another_domain()
+    {
+        var folder = DeliveryFolder.For(Rules, new MailMetadata("hanako@other.example", "【P-12345】図面送付", November12)).Folder;
+
+        Assert.Equal(Path.Combine(Root, "_Unsorted", "other.example", "20261112"), folder.FullName);
+    }
+
+    [Fact]
+    public void The_domain_of_an_address_holding_two_at_signs_is_what_follows_the_last()
+    {
+        Assert.Equal("example.co.jp", new MailMetadata("\"a@b\"@example.co.jp", "ご挨拶", November12).SenderDomain);
+    }
+
+    [Fact]
+    public void The_date_is_the_day_on_this_pc_and_not_the_day_on_the_clock_the_time_was_written_in()
+    {
+        var eastOfUtc = November12.Offset > TimeSpan.Zero;
+        var onThisPc = new DateTimeOffset(new DateTime(2026, 11, 12, eastOfUtc ? 0 : 23, 30, 0, DateTimeKind.Local));
+        var written = onThisPc.ToOffset(onThisPc.Offset + TimeSpan.FromHours(eastOfUtc ? -2 : 2));
+
+        var folder = DeliveryFolder.For(Rules, new MailMetadata("taro@example.co.jp", "【P-12345】図面送付", written)).Folder;
+
+        Assert.NotEqual(12, written.Day);
+        Assert.Equal(Path.Combine(Root, "P-12345", "ExampleCorp", "20261112"), folder.FullName);
+    }
+
+    [Fact]
     public void A_sender_domain_in_capitals_matches_the_rule_and_the_alias_written_in_small_letters()
     {
         var folder = DeliveryFolder.For(Rules, new MailMetadata("taro@EXAMPLE.CO.JP", "【P-12345】図面送付", November12)).Folder;
