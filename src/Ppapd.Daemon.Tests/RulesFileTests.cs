@@ -81,6 +81,53 @@ public sealed class RulesFileTests
         Assert.Throws<InvalidRulesException>(() => RulesFile.Load(new StringReader(text)));
     }
 
+    [Fact]
+    public void Environment_variables_in_the_projects_root_are_expanded()
+    {
+        var settings = RulesFile.Load(new StringReader("""
+            projects_root: '%USERPROFILE%\Projects'
+            unsorted_project: '_Unsorted'
+            download_dir: 'C:\Downloads\ppapd'
+            """));
+
+        Assert.Equal(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Projects"),
+            settings.Rules.ProjectsRoot);
+    }
+
+    [Theory]
+    [InlineData("projects_root")]
+    [InlineData("unsorted_project")]
+    [InlineData("download_dir")]
+    public void A_file_with_an_empty_required_value_is_refused(string emptied)
+    {
+        var text = string.Join('\n', new[]
+        {
+            @"projects_root: 'D:\Projects'",
+            "unsorted_project: '_Unsorted'",
+            @"download_dir: 'C:\Downloads\ppapd'",
+        }.Select(line => line.StartsWith(emptied + ":") ? emptied + ": ''" : line));
+
+        Assert.Throws<InvalidRulesException>(() => RulesFile.Load(new StringReader(text)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("# rules\n")]
+    public void A_file_that_holds_nothing_is_refused(string text)
+    {
+        Assert.Throws<InvalidRulesException>(() => RulesFile.Load(new StringReader(text)));
+    }
+
+    [Theory]
+    [InlineData("senders:\n  - name: 'ExampleCorp'")]
+    [InlineData("senders:\n  - domain: 'example.co.jp'")]
+    [InlineData("projects:\n  - match:\n      from_domain: 'example.co.jp'")]
+    public void A_sender_or_project_missing_what_it_needs_is_refused(string incomplete)
+    {
+        Assert.Throws<InvalidRulesException>(() => RulesFile.Load(new StringReader(Minimal + "\n" + incomplete)));
+    }
+
     [Theory]
     [InlineData("projects_rot: 'D:\\Projects'")]
     [InlineData("senders:\n  - domain: 'example.co.jp'\n    nmae: 'ExampleCorp'")]

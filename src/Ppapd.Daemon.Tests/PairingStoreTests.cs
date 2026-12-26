@@ -68,6 +68,34 @@ public sealed class PairingStoreTests : IDisposable
     }
 
     [Fact]
+    public void Recording_a_waiting_zip_again_keeps_one_record_of_it()
+    {
+        using var store = new PairingStore(DatabasePath);
+        store.AddZip(Zip(Key("<zip>")), recorded: Noon);
+
+        store.AddZip(Zip(Key("<zip>")), recorded: Noon.AddMinutes(5));
+
+        Assert.Single(store.ZipsFor(Key("<pw>")));
+    }
+
+    [Fact]
+    public void Two_zips_of_one_mail_are_kept_and_changed_apart()
+    {
+        using var store = new PairingStore(DatabasePath);
+        store.AddZip(Zip(Key("<zip>"), sha256: "aa"), recorded: Noon);
+        store.AddZip(Zip(Key("<zip>"), sha256: "bb"), recorded: Noon);
+        Assert.Equal(2, store.ZipsFor(Key("<pw>")).Count);
+
+        store.SetState("<zip>", "aa", PairingState.Mismatch);
+
+        Assert.Equal(["bb"], store.ZipsFor(Key("<pw>")).Select(zip => zip.Sha256));
+
+        store.RemoveZip("<zip>", "bb");
+
+        Assert.Equal(DeliveryState.Mismatch, store.StateOf("<zip>"));
+    }
+
+    [Fact]
     public void A_zip_in_mismatch_is_not_offered_again()
     {
         using var store = new PairingStore(DatabasePath);
