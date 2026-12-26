@@ -11,7 +11,7 @@ Outlook on the web を操作したときに、次のことを記録するだけ�
 | `message-opened` | メールを開いたときの URL 中の ID、選択中の会話の `data-convid`、添付らしき要素とその `data-*` 属性 | MessageId と `ConversationId` を画面から取れるか |
 | `owa-request` | 添付に関係しそうな Outlook のリクエストの URL（クエリの値は伏せる） | 添付と本文を取得する内部 API の形 |
 | `link-clicked` | 本文のリンクのクリック。開いていたメールの ID とリンク先のホスト | ダウンロードとメールの対応付けの手掛かり |
-| `tab-created` | 新しいタブと、開いた元のタブ（`openerTabId`） | 同上 |
+| `tab-created` | 新しいタブと、そのタブを開いた元のタブの ID（`openerTabId`） | 同上 |
 | `download-created`, `download-complete` | ダウンロードの URL、参照元、保存されたパス | 保存先のパスを拡張機能で取れるか |
 
 ### 使い方
@@ -44,14 +44,14 @@ URL のクエリの値は記録の時点で伏せている。ただし、次の�
 
 | 部品 | 内容 |
 | --- | --- |
-| `extension/` | Outlook on the web でメールを開いたとき（URL の変化）と、メール一覧の表示が変わったときに、一覧の項目の `data-convid` をバックグラウンドへ送る。バックグラウンドは一本の `connectNative` の接続でホストへ中継し、ホストが返した ID の一覧の項目に「済」の印を付ける。`key` で拡張機能の ID を `emhcpcooogencdnpjbgopakclfnojche` に固定している |
+| `extension/` | Outlook on the web でメールを開いたとき（URL の変化）と、メール一覧の表示が変わったときに、一覧の項目の `data-convid` をバックグラウンドへ送る。バックグラウンドは一本の `connectNative` の接続でホストへ中継し、ホストが返した ID に対応するメール一覧の項目に「済」の印を付ける。`key` で拡張機能の ID を `emhcpcooogencdnpjbgopakclfnojche` に固定している |
 | `host/` | 受け取った ID をそのまま返す C# のホスト。起動、受信、終了を `%LOCALAPPDATA%\ppapd-poc\native-host.log` に記録する。メールの ID は件数だけを記録する。拡張機能 0.0.2 からは、すべてのタブの移動先とダウンロードのホスト名、ダウンロードしたファイル名も記録するので、記録を共有する前に確認すること |
 | `register.ps1` | ホストをビルドし、ホストのマニフェストを `HKCU\Software\Google\Chrome\NativeMessagingHosts\jp.shortarrow.ppapd.poc` に登録する。管理者の権限は要らない。`-Unregister` で登録を消す |
 
 ### 使い方
 
 1. `pwsh poc/native-messaging/register.ps1` を実行する。
-2. Chrome の拡張機能の画面で、「パッケージ化されていない拡張機能を読み込む」で `poc/native-messaging/extension` を選ぶ。
+2. Chrome の拡張機能の画面で「パッケージ化されていない拡張機能を読み込む」をクリックし、`poc/native-messaging/extension` を選ぶ。
 3. Outlook on the web を開き直し、メールを開いたり、フォルダを切り替えたりする。
 4. メール一覧の項目に「済」が付くこと、ホストの記録に起動と受信が残ることを確かめる。
 
@@ -63,7 +63,7 @@ PRD の受け取り経路と ZIP の扱いを試すためのサンプルを、`m
 python -I poc/samples/make_samples.py
 ```
 
-暗号化したサンプルには 7-Zip または NanaZip（`7z` コマンド）が要る。パスワードはすべて `Sample-Pass-2026` である。
+暗号化したサンプルを生成するには、7-Zip または NanaZip（`7z` コマンド）が要る。パスワードはすべて `Sample-Pass-2026` である。
 
 | ファイル | 暗号化 | ファイル名の文字コード | 試す要件 |
 | --- | --- | --- | --- |
