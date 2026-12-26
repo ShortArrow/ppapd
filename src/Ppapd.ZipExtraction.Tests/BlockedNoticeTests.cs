@@ -57,6 +57,10 @@ public sealed class BlockedNoticeTests : IDisposable
     [InlineData(@"..\outside.zip")]
     [InlineData("../outside.zip")]
     [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("a:b.zip")]
+    [InlineData("a*b.zip")]
     public void A_zip_name_that_is_not_a_plain_file_name_is_refused_and_nothing_is_written(string zipName)
     {
         var nested = destination.CreateSubdirectory("a");

@@ -33,6 +33,19 @@ public sealed class MessageLoopTests
         Assert.Single(log);
     }
 
+    [Fact]
+    public void Input_ending_inside_a_message_stops_the_loop_and_is_logged()
+    {
+        var truncated = new MemoryStream(Frames(new JsonObject { ["seq"] = 1 }).ToArray()[..^2]);
+        var log = new List<string>();
+        var answered = 0;
+
+        MessageLoop.Run(truncated, new MemoryStream(), request => { answered++; return []; }, log.Add);
+
+        Assert.Equal(0, answered);
+        Assert.Single(log);
+    }
+
     private static MemoryStream Frames(params JsonObject[] messages)
     {
         var stream = new MemoryStream();
