@@ -211,11 +211,11 @@ projects:
 | `projects_root` | プロジェクトルート |
 | `unsorted_project` | どの規則にも一致しないときのプロジェクト名 |
 | `download_dir` | ダウンロードフォルダ。ブラウザの既定ダウンロードフォルダの下に置く |
-| `senders[].domain` | 送信者ドメインとの完全一致 |
-| `senders[].address` | 送信者アドレスとの完全一致。`domain` より優先する |
+| `senders[].domain` | 送信者ドメインとの完全一致。大文字と小文字は区別しない |
+| `senders[].address` | 送信者アドレスとの完全一致。大文字と小文字は区別しない。`domain` より優先する |
 | `senders[].name` | 送信者名として使う別名 |
 | `projects[].project` | プロジェクト名。`{Capture:n}` で `subject_regex` の n 番目のキャプチャを参照できる |
-| `projects[].match.from_domain` | 送信者ドメインとの完全一致 |
+| `projects[].match.from_domain` | 送信者ドメインとの完全一致。大文字と小文字は区別しない |
 | `projects[].match.subject_regex` | 件名に対する .NET 正規表現 |
 
 `match` に複数の条件を書いた場合は、すべてを満たしたときに一致とする。
