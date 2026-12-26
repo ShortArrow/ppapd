@@ -122,6 +122,44 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void An_encrypted_zip_whose_files_cannot_take_the_internet_mark_is_still_delivered_and_the_failure_is_logged()
+    {
+        var handler = new MessageHandler(
+            settings, ledger, store, hashes, new WorkFolders(temp.CreateSubdirectory("work")), () => now, revealed.Add, log.Add,
+            applyMark: (_, _) => false);
+        handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        var reply = handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Contains(log, line => line.Contains("internet mark"));
+    }
+
+    [Fact]
+    public void A_file_another_mail_already_delivered_with_the_same_content_is_not_copied_again()
+    {
+        var path = SaveDownload("図面.pdf", "pdf\n");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", path)));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Equal(["図面.pdf"], DeliveryFolder.EnumerateFiles().Select(file => file.Name));
+    }
+
+    [Fact]
+    public void Files_of_a_zip_found_already_in_the_folder_are_recorded_for_the_mail_all_the_same()
+    {
+        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", path)));
+
+        Assert.Equal(["図面/A-001.txt"], ledger.DeliveriesOf("<m2@example.co.jp>").Single().FileNames);
+        Assert.Equal(["A-001.txt"], DeliveryFolder.EnumerateFiles("*", SearchOption.AllDirectories).Select(file => file.Name));
+    }
+
+    [Fact]
     public void Downloading_a_zip_that_climbs_out_is_blocked_with_its_notice_and_the_mail_shows_blocked()
     {
         var path = SaveZip("見積書.zip", "../outside.txt");
