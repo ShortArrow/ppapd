@@ -5,7 +5,7 @@ using Ppapd.ZipExtraction;
 namespace Ppapd.Daemon;
 
 /// <summary>Answers one message of docs/PRD.md §7 at a time.</summary>
-/// <param name="settings">Reads <c>rules.yaml</c> afresh for each message, so an edit takes effect without a restart.</param>
+/// <param name="settings">Reads <c>rules.yaml</c> afresh whenever a request needs the settings, so an edit takes effect without a restart.</param>
 /// <param name="ledger">The delivery ledger (F-6.4, F-6.5).</param>
 /// <param name="store">The ZIPs and password candidates waiting for their pair (F-3).</param>
 /// <param name="hashes">Turns sender addresses and domains into the HMACs pairing compares (S-6).</param>
@@ -119,7 +119,8 @@ internal sealed class MessageHandler(
 
     /// <summary>
     /// Records an encrypted ZIP as waiting, then opens it with the candidates of the password mails it pairs with, if any
-    /// have arrived (F-3.2, F-3.6). Those candidates are dropped once tried.
+    /// have arrived (F-3.2, F-3.6). Once that attempt returns, the records of those password mails are dropped, the candidates
+    /// past the limit of F-3.5 with them.
     /// </summary>
     private void WaitOrPair(WaitingZip zip)
     {
@@ -183,10 +184,11 @@ internal sealed class MessageHandler(
 
     /// <summary>
     /// Checks that the waiting ZIP is still the one recorded (F-3.3, F-3.4), then tries <paramref name="candidates"/> in turn
-    /// until one delivers it (F-3.5). Each failed try leaves nothing behind (F-4.8). A failure after the ZIP opened is not
-    /// a wrong password: it is thrown, and the ZIP keeps waiting.
+    /// until one delivers it (F-3.5). Each failed try leaves nothing behind (F-4.8). A failure to copy after the ZIP opened
+    /// is not a wrong password: it is thrown, and the ZIP keeps waiting. Any other failure of a try counts as a wrong password.
     /// </summary>
     /// <param name="passwordMails">The password mails the candidates came from, recorded as having opened the ZIP when one does (F-6.4).</param>
+    /// <exception cref="DeliveryCopyException">The ZIP opened but copying into its delivery folder failed.</exception>
     private DeliveryState TryOpen(WaitingZip zip, IReadOnlyList<string> candidates, IReadOnlyList<string> passwordMails)
     {
         FileInfo file;
