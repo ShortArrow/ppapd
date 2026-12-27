@@ -22,7 +22,14 @@ public static class BlockedNotice
     /// <paramref name="zipName"/> is not a plain file name: it is empty, <c>.</c> or <c>..</c>, holds a folder or a drive,
     /// or holds a character Windows does not allow in file names. Nothing has been written.
     /// </exception>
-    public static void Write(DirectoryInfo destination, string zipName, BlockReason reason)
+    public static void Write(DirectoryInfo destination, string zipName, BlockReason reason) =>
+        Write(destination, zipName, reason, ExtractionLimits.Default);
+
+    /// <summary>
+    /// As <see cref="Write(DirectoryInfo, string, BlockReason)"/>, the notice for <see cref="BlockReason.TooLarge"/>
+    /// naming <paramref name="limits"/> as the limits the ZIP exceeded.
+    /// </summary>
+    internal static void Write(DirectoryInfo destination, string zipName, BlockReason reason, ExtractionLimits limits)
     {
         if (!IsPlainFileName(zipName))
         {
@@ -30,7 +37,7 @@ public static class BlockedNotice
         }
         File.WriteAllText(
             Path.Combine(destination.FullName, zipName + ".blocked.txt"),
-            TextFor(reason).Replace("<ZIP の名前>", zipName).ReplaceLineEndings("\r\n"),
+            TextFor(reason, limits).Replace("<ZIP の名前>", zipName).ReplaceLineEndings("\r\n"),
             new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
     }
 
@@ -41,7 +48,7 @@ public static class BlockedNotice
         && !name.Contains('/')
         && !name.Contains('\\');
 
-    private static string TextFor(BlockReason reason) => reason switch
+    private static string TextFor(BlockReason reason, ExtractionLimits limits) => reason switch
     {
         BlockReason.ZipSlip => """
             「<ZIP の名前>」は安全のため展開も配送もしませんでした。
@@ -52,9 +59,9 @@ public static class BlockedNotice
             このテキストファイルは、確認が済んだら削除してかまいません。
 
             """,
-        BlockReason.TooLarge => """
+        BlockReason.TooLarge => $"""
             「<ZIP の名前>」は配送しませんでした。
-            この ZIP は展開すると 2 GB を超えるか、中のファイルとフォルダーが合わせて 1 万個を超えるので、保存先の空き容量を守るため途中で展開を止めました。途中まで展開したファイルは消してあります。
+            この ZIP は展開すると {Size(limits.MaxTotalBytes)} を超えるか、中のファイルとフォルダーが合わせて {Count(limits.MaxEntries)}を超えるので、保存先の空き容量を守るため途中で展開を止めました。途中まで展開したファイルは消してあります。
             次のどちらかをしてください。
             ・送った人に心当たりがない場合：この ZIP を開かずに、メールごと削除してください。
             ・必要なファイルの場合：送った人に連絡し、いくつかに分けて送り直してもらってください。
@@ -63,4 +70,21 @@ public static class BlockedNotice
             """,
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),
     };
+
+    /// <summary>
+    /// <paramref name="bytes"/> in the largest unit that states it exactly. The notice writes GB and MB for
+    /// 1024³ and 1024² bytes, the units Windows shows file sizes in.
+    /// </summary>
+    private static string Size(long bytes) => bytes switch
+    {
+        _ when bytes % (1024 * 1024 * 1024) == 0 => $"{Number(bytes / (1024 * 1024 * 1024))} GB",
+        _ when bytes % (1024 * 1024) == 0 => $"{Number(bytes / (1024 * 1024))} MB",
+        _ => $"{Number(bytes)} バイト",
+    };
+
+    /// <summary><paramref name="entries"/> in 万 when that states it exactly, with the space the notice puts before its counter.</summary>
+    private static string Count(int entries) =>
+        entries % 10_000 == 0 ? $"{Number(entries / 10_000)} 万個" : $"{Number(entries)} 個";
+
+    private static string Number(long value) => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 }
