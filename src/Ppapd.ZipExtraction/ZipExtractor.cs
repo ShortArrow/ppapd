@@ -28,7 +28,8 @@ public static class ZipExtractor
     /// An entry name points outside <paramref name="destination"/>; nothing has been written.
     /// </exception>
     /// <exception cref="ZipTooLargeException">
-    /// The archive holds more than 10,000 entries, or its files add up to more than 2 GiB as actually extracted.
+    /// The archive holds more entries, or its files add up to more bytes as actually extracted, than
+    /// <see cref="ExtractionLimits.Default"/> allows.
     /// </exception>
     /// <exception cref="InvalidFormatException">
     /// The content of a file entry does not match the CRC-32 the archive records. What SharpCompress throws while
