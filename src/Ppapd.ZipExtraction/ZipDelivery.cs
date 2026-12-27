@@ -9,9 +9,10 @@ public static class ZipDelivery
     /// <summary>
     /// Extracts <paramref name="zip"/> and, when a password is given, repacks it without the password under its own name
     /// (F-4.4), both in a new folder of <paramref name="work"/>; then copies the result into <paramref name="destination"/>.
-    /// Each file written there takes the internet mark of <paramref name="zip"/>, or none when it has none, in place of any
-    /// mark an entry wrote (F-4.9). When the ZIP is blocked (F-4.3, F-4.6), writes only <c>&lt;ZIP name&gt;.blocked.txt</c>
-    /// there (F-4.7).
+    /// Each file copied there, the repacked ZIP included, takes the internet mark of <paramref name="zip"/>, or none when
+    /// it has none, in place of any mark an entry wrote (F-4.9); a file that could not take it is named in the result.
+    /// When the ZIP is blocked (F-4.3, F-4.6), writes only
+    /// <c>&lt;ZIP name&gt;.blocked.txt</c> there (F-4.7), which takes no mark.
     /// The work folder is deleted in every case.
     /// </summary>
     /// <param name="zip">The ZIP in the download folder.</param>

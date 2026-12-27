@@ -1,0 +1,432 @@
+[
+  {
+    "name": "domain alias wins over address alias",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "rules.Senders.FirstOrDefault(alias => alias.Address?.Equals(address, StringComparison.OrdinalIgnoreCase) == true)?.Name\n        ?? rules.Senders.FirstOrDefault(alias => alias.Domain?.Equals(domain, StringComparison.OrdinalIgnoreCase) == true)?.Name",
+    "new": "rules.Senders.FirstOrDefault(alias => alias.Domain?.Equals(domain, StringComparison.OrdinalIgnoreCase) == true)?.Name\n        ?? rules.Senders.FirstOrDefault(alias => alias.Address?.Equals(address, StringComparison.OrdinalIgnoreCase) == true)?.Name",
+    "expects": [
+      "An_alias_for_the_address_wins_over_the_alias_for_the_domain_of_that_same_address"
+    ]
+  },
+  {
+    "name": "rule with a domain matches any domain",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "rule.FromDomain is not null && !rule.FromDomain.Equals(domain, StringComparison.OrdinalIgnoreCase)",
+    "new": "rule.FromDomain is not null && rule.SubjectRegex is null && !rule.FromDomain.Equals(domain, StringComparison.OrdinalIgnoreCase)",
+    "expects": [
+      "A_rule_with_a_domain_and_a_subject_does_not_match_the_subject_from_another_domain"
+    ]
+  },
+  {
+    "name": "domain taken from the first at sign",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryRules.cs",
+    "old": "SenderAddress.LastIndexOf('@')",
+    "new": "SenderAddress.IndexOf('@')",
+    "expects": [
+      "The_domain_of_an_address_holding_two_at_signs_is_what_follows_the_last"
+    ]
+  },
+  {
+    "name": "date as the sender's clock shows it",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "mail.Received.ToLocalTime().ToString(\"yyyyMMdd\")",
+    "new": "mail.Received.ToString(\"yyyyMMdd\")",
+    "expects": [
+      "The_date_is_the_day_on_this_pc_and_not_the_day_on_the_clock_the_time_was_written_in"
+    ]
+  },
+  {
+    "name": "extract failed before mismatch",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryState.cs",
+    "old": "DeliveryState.Mismatch => 1,\n        DeliveryState.ExtractFailed => 2,",
+    "new": "DeliveryState.Mismatch => 2,\n        DeliveryState.ExtractFailed => 1,",
+    "expects": [
+      "Each_state_is_shown_before_every_state_after_it_in_the_order_of_the_requirements"
+    ]
+  },
+  {
+    "name": "data stream accepted",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DownloadPath.cs",
+    "old": " || full[root.Length..].Contains(':')",
+    "new": "",
+    "expects": [
+      "A_data_stream_that_exists_on_a_file_under_the_download_folder_is_refused"
+    ]
+  },
+  {
+    "name": "download folder compared by case",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DownloadPath.cs",
+    "old": "full.StartsWith(root, StringComparison.OrdinalIgnoreCase)",
+    "new": "full.StartsWith(root, StringComparison.Ordinal)",
+    "expects": [
+      "A_path_written_in_other_letter_case_than_the_download_folder_is_accepted"
+    ]
+  },
+  {
+    "name": "zip delivered again",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (ledger.Has(mail.MessageId, sha256))",
+    "new": "if (ledger.Has(mail.MessageId, sha256) && !file.Extension.Equals(\".zip\", StringComparison.OrdinalIgnoreCase))",
+    "expects": [
+      "Downloading_the_same_zip_of_the_same_mail_again_delivers_nothing_more"
+    ]
+  },
+  {
+    "name": "unmarked files of a paired zip not logged",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "folder, LogUnmarked(result)));",
+    "new": "folder, result));",
+    "expects": [
+      "An_encrypted_zip_whose_files_cannot_take_the_internet_mark_is_still_delivered_and_the_failure_is_logged"
+    ]
+  },
+  {
+    "name": "same content copied again",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "existing => NumberedCopy.SameContent(file, existing)",
+    "new": "_ => false",
+    "expects": [
+      "A_file_another_mail_already_delivered_with_the_same_content_is_not_copied_again"
+    ]
+  },
+  {
+    "name": "files found already are not recorded",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "[.. result.Written, .. result.Found]",
+    "new": "[.. result.Written]",
+    "expects": [
+      "Files_of_a_zip_found_already_in_the_folder_are_recorded_for_the_mail_all_the_same"
+    ]
+  },
+  {
+    "name": "password mail seen again always delivered",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "return DeliveryStates.MostPressing(opened.Select(ledger.StateOf));",
+    "new": "return DeliveryState.Delivered;",
+    "expects": [
+      "Reopening_a_password_mail_gives_the_most_pressing_state_of_the_zip_mail_it_opened"
+    ]
+  },
+  {
+    "name": "domain hash of the whole address",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "hashes.OfDomain(mail.Metadata.SenderDomain)",
+    "new": "hashes.OfDomain(mail.From)",
+    "expects": [
+      "A_password_mail_from_another_person_of_the_same_organization_in_another_conversation_opens_the_zip"
+    ]
+  },
+  {
+    "name": "passwords of every tier, newest first",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "NearestTier(mail, ReadPasswordRows(), row => row.Key)",
+    "new": "ReadPasswordRows().OrderByDescending(row => row.Key.Received).ToList()",
+    "expects": [
+      "A_password_mail_of_another_organization_that_came_first_is_not_tried_on_the_zip"
+    ]
+  },
+  {
+    "name": "input ending inside a message not caught",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageLoop.cs",
+    "old": "e is InvalidDataException or EndOfStreamException",
+    "new": "e is InvalidDataException",
+    "expects": [
+      "Input_ending_inside_a_message_stops_the_loop_and_is_logged"
+    ]
+  },
+  {
+    "name": "input ending inside the length not refused",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/NativeMessage.cs",
+    "old": "if (got < header.Length)",
+    "new": "if (got < 0)",
+    "expects": [
+      "Input_ending_inside_the_length_of_a_message_is_refused_as_ended_early"
+    ]
+  },
+  {
+    "name": "reply not flushed",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/NativeMessage.cs",
+    "old": "        output.Flush();",
+    "new": "        _ = output;",
+    "expects": [
+      "A_reply_reaches_the_browser_at_once_and_does_not_wait_in_a_buffer"
+    ]
+  },
+  {
+    "name": "negative length not refused",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/NativeMessage.cs",
+    "old": "length is < 0 or > MaxIncomingBytes",
+    "new": "length is > MaxIncomingBytes",
+    "expects": [
+      "A_negative_length_is_refused"
+    ]
+  },
+  {
+    "name": "reply of exactly the limit refused",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/NativeMessage.cs",
+    "old": "body.Length > MaxOutgoingBytes",
+    "new": "body.Length >= MaxOutgoingBytes",
+    "expects": [
+      "A_reply_of_exactly_what_chrome_accepts_from_a_host_is_written"
+    ]
+  },
+  {
+    "name": "body that is not JSON not refused as invalid data",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/NativeMessage.cs",
+    "old": "throw new InvalidDataException(\"A message is not JSON.\", e);",
+    "new": "{ _ = e; throw; }",
+    "expects": [
+      "A_body_that_is_not_json_is_refused_the_same_way"
+    ]
+  },
+  {
+    "name": "state changed for every zip of the mail",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "UPDATE waiting_zips SET state = $state WHERE message_id = $message AND sha256 = $sha",
+    "new": "UPDATE waiting_zips SET state = $state WHERE message_id = $message",
+    "expects": [
+      "Two_zips_of_one_mail_are_kept_and_changed_apart"
+    ]
+  },
+  {
+    "name": "unsorted_project not required",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/RulesFile.cs",
+    "old": "Required(UnsortedProject, \"unsorted_project\")",
+    "new": "UnsortedProject ?? \"\"",
+    "expects": [
+      "A_file_with_an_empty_required_value_is_refused"
+    ]
+  },
+  {
+    "name": "sameness by length alone",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "file.Length == other.Length && Sha256Of(file).SequenceEqual(Sha256Of(other))",
+    "new": "file.Length == other.Length",
+    "expects": [
+      "Files_of_the_same_length_are_the_same_only_when_their_bytes_are"
+    ]
+  },
+  {
+    "name": "permissions not inherited by what is put inside",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/WorkFolders.cs",
+    "old": "InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,",
+    "new": "InheritanceFlags.None,",
+    "expects": [
+      "A_file_put_into_a_work_folder_is_open_to_the_current_user_alone"
+    ]
+  },
+  {
+    "name": "nothing ever stands in for the repack",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "return ourFiles.Count == theirFiles.Count",
+    "new": "return ourFiles.Count != theirFiles.Count",
+    "expects": [
+      "A_zip_already_there_with_the_same_comment_names_and_contents_stands_in_for_the_repacked_one"
+    ]
+  },
+  {
+    "name": "repack comment not compared",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "|| comment != CommentOf(repacked)",
+    "new": "|| comment.Length < 0",
+    "expects": [
+      "A_look_alike_zip_with_another_comment_does_not_stand_in_for_the_repacked_one"
+    ]
+  },
+  {
+    "name": "names in the repack not compared",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "pairs.All(SameNameAndStatedSize) && pairs.All(SameContent)",
+    "new": "pairs.All(SameContent)",
+    "expects": [
+      "A_look_alike_zip_with_a_file_under_another_name_does_not_stand_in_for_the_repacked_one"
+    ]
+  },
+  {
+    "name": "content not compared",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "mine.SequenceEqual(other)",
+    "new": "mine.Length == other.Length",
+    "expects": [
+      "A_look_alike_zip_with_a_file_of_the_same_size_but_other_content_does_not_stand_in_for_the_repacked_one"
+    ]
+  },
+  {
+    "name": "folders made on the way not removed",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "ZipExtractor.CreateMissingFolders(target.Directory!, copied);",
+    "new": "ZipExtractor.CreateMissingFolders(target.Directory!, []);",
+    "expects": [
+      "Copying_failing_partway_removes_the_folders_made_for_the_files_copied_before_it"
+    ]
+  },
+  {
+    "name": "found file marked too",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "copied.Where(file => !applyMark(file, mark))",
+    "new": "outcomes.Select(outcome => outcome.File).Where(file => !applyMark(file, mark))",
+    "expects": [
+      "A_file_found_already_there_is_left_as_it_is_and_is_not_given_the_mark_of_the_zip"
+    ]
+  },
+  {
+    "name": "dot-dot parts not listed",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipExtractor.cs",
+    "old": "slashed.Split('/').Contains(\"..\")",
+    "new": "slashed.Split('/').Contains(\"...\")",
+    "expects": [
+      "Extracting_a_zip_with_an_entry_holding_a_part_of_two_periods_writes_nothing_even_when_it_would_stay_inside"
+    ]
+  },
+  {
+    "name": "a file already there is overwritten",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipExtractor.cs",
+    "old": "FileMode.CreateNew",
+    "new": "FileMode.Create",
+    "expects": [
+      "Extracting_onto_a_file_already_there_fails_and_keeps_that_file"
+    ]
+  },
+  {
+    "name": "entries counted without folders",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipExtractor.cs",
+    "old": "if (entries.Count > limits.MaxEntries)",
+    "new": "if (entries.Count(entry => !entry.IsDirectory) > limits.MaxEntries)",
+    "expects": [
+      "Folder_entries_count_toward_the_most_entries_a_zip_may_hold"
+    ]
+  },
+  {
+    "name": "rule domain compared by letter case",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "!rule.FromDomain.Equals(domain, StringComparison.OrdinalIgnoreCase)",
+    "new": "!rule.FromDomain.Equals(domain, StringComparison.Ordinal)",
+    "expects": [
+      "A_sender_domain_in_capitals_matches_the_rule_and_the_alias_written_in_small_letters"
+    ]
+  },
+  {
+    "name": "alias address compared by letter case",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "alias.Address?.Equals(address, StringComparison.OrdinalIgnoreCase)",
+    "new": "alias.Address?.Equals(address, StringComparison.Ordinal)",
+    "expects": [
+      "A_sender_address_in_capitals_takes_the_alias_written_for_it_in_small_letters"
+    ]
+  },
+  {
+    "name": "projects root compared by letter case",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "full.StartsWith(under, StringComparison.OrdinalIgnoreCase)",
+    "new": "full.StartsWith(under, StringComparison.Ordinal)",
+    "expects": [
+      "A_folder_under_the_projects_root_written_in_other_letter_case_is_accepted"
+    ]
+  },
+  {
+    "name": "no state shown as delivered",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryState.cs",
+    "old": "states.Append(DeliveryState.None)",
+    "new": "states.Append(DeliveryState.Delivered)",
+    "expects": [
+      "A_mail_in_no_state_shows_none"
+    ]
+  },
+  {
+    "name": "waiting zip inserted without replace",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "INSERT OR REPLACE INTO waiting_zips",
+    "new": "INSERT INTO waiting_zips",
+    "expects": [
+      "Recording_a_waiting_zip_again_keeps_one_record_of_it"
+    ]
+  },
+  {
+    "name": "projects_root not expanded",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/RulesFile.cs",
+    "old": "Environment.ExpandEnvironmentVariables(Required(ProjectsRoot, \"projects_root\"))",
+    "new": "Required(ProjectsRoot, \"projects_root\")",
+    "expects": [
+      "Environment_variables_in_the_projects_root_are_expanded"
+    ]
+  },
+  {
+    "name": "empty file not refused as invalid rules",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/RulesFile.cs",
+    "old": "Deserializer.Deserialize<FileYaml?>(text) ?? throw new InvalidRulesException(\"rules.yaml is empty.\")",
+    "new": "Deserializer.Deserialize<FileYaml?>(text)!",
+    "expects": [
+      "A_file_that_holds_nothing_is_refused"
+    ]
+  },
+  {
+    "name": "sender without domain or address accepted",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/RulesFile.cs",
+    "old": "Domain is null && Address is null\n                ? throw",
+    "new": "Domain is null && Address is null && Name is null\n                ? throw",
+    "expects": [
+      "A_sender_or_project_missing_what_it_needs_is_refused"
+    ]
+  },
+  {
+    "name": "sender without name accepted",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/RulesFile.cs",
+    "old": "Required(Name, \"senders[].name\")",
+    "new": "Name ?? \"\"",
+    "expects": [
+      "A_sender_or_project_missing_what_it_needs_is_refused"
+    ]
+  },
+  {
+    "name": "project without project accepted",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/RulesFile.cs",
+    "old": "Required(Project, \"projects[].project\")",
+    "new": "Project ?? \"\"",
+    "expects": [
+      "A_sender_or_project_missing_what_it_needs_is_refused"
+    ]
+  }
+]

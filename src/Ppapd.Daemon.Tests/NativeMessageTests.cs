@@ -48,6 +48,23 @@ public sealed class NativeMessageTests
     }
 
     [Fact]
+    public void Input_ending_inside_the_length_of_a_message_is_refused_as_ended_early()
+    {
+        Assert.Throws<EndOfStreamException>(() => NativeMessage.Read(new MemoryStream([0, 0])));
+    }
+
+    [Fact]
+    public void A_reply_reaches_the_browser_at_once_and_does_not_wait_in_a_buffer()
+    {
+        var pipe = new MemoryStream();
+        var buffered = new BufferedStream(pipe, bufferSize: 4096);
+
+        NativeMessage.Write(buffered, new JsonObject { ["seq"] = 1 });
+
+        Assert.Equal(4 + """{"seq":1}""".Length, pipe.Length);
+    }
+
+    [Fact]
     public void A_length_beyond_what_chrome_sends_to_a_host_is_refused_before_reading_the_body()
     {
         var header = new byte[4];
@@ -57,9 +74,41 @@ public sealed class NativeMessageTests
     }
 
     [Fact]
+    public void A_negative_length_is_refused()
+    {
+        var header = new byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(header, -1);
+
+        Assert.Throws<InvalidDataException>(() => NativeMessage.Read(new MemoryStream(header)));
+    }
+
+    [Fact]
+    public void A_reply_of_exactly_what_chrome_accepts_from_a_host_is_written()
+    {
+        var stream = new MemoryStream();
+        var empty = Encoding.UTF8.GetByteCount(new JsonObject { ["data"] = "" }.ToJsonString());
+        var largest = new JsonObject { ["data"] = new string('a', NativeMessage.MaxOutgoingBytes - empty) };
+
+        NativeMessage.Write(stream, largest);
+
+        Assert.Equal(4 + NativeMessage.MaxOutgoingBytes, stream.Length);
+    }
+
+    [Fact]
     public void A_body_that_is_not_a_json_object_is_refused()
     {
         var body = Encoding.UTF8.GetBytes("[1,2]");
+        var frame = new byte[4 + body.Length];
+        BinaryPrimitives.WriteInt32LittleEndian(frame, body.Length);
+        body.CopyTo(frame, 4);
+
+        Assert.Throws<InvalidDataException>(() => NativeMessage.Read(new MemoryStream(frame)));
+    }
+
+    [Fact]
+    public void A_body_that_is_not_json_is_refused_the_same_way()
+    {
+        var body = Encoding.UTF8.GetBytes("{");
         var frame = new byte[4 + body.Length];
         BinaryPrimitives.WriteInt32LittleEndian(frame, body.Length);
         body.CopyTo(frame, 4);

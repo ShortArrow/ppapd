@@ -6,7 +6,7 @@ internal static class DownloadPath
     /// <summary>The file <paramref name="path"/> names, when it is an existing file under <paramref name="downloadFolder"/>.</summary>
     /// <exception cref="OutsideDownloadFolderException">
     /// <paramref name="path"/> is relative, resolves outside <paramref name="downloadFolder"/>, names a data stream,
-    /// is not an existing file, or passes through a symbolic link or junction under <paramref name="downloadFolder"/>.
+    /// is not an existing file, or passes through a reparse point, such as a symbolic link or junction, under <paramref name="downloadFolder"/>.
     /// </exception>
     public static FileInfo Accept(string path, DirectoryInfo downloadFolder)
     {
@@ -28,7 +28,7 @@ internal static class DownloadPath
         return file;
     }
 
-    /// <summary>Whether <paramref name="file"/>, or a folder between it and <paramref name="root"/>, is a symbolic link or junction.</summary>
+    /// <summary>Whether <paramref name="file"/>, or a folder between it and <paramref name="root"/>, is a reparse point, such as a symbolic link or junction.</summary>
     private static bool PassesThroughLink(FileInfo file, string root)
     {
         for (FileSystemInfo? current = file; current is not null && current.FullName.Length >= root.Length; current = (current as FileInfo)?.Directory ?? (current as DirectoryInfo)?.Parent)

@@ -24,6 +24,15 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal("平面図\n", File.ReadAllText(outcome.File.FullName));
     }
 
+    [Fact]
+    public void Files_of_the_same_length_are_the_same_only_when_their_bytes_are()
+    {
+        var file = Source("図面.txt", "平面図\n");
+
+        Assert.True(NumberedCopy.SameContent(file, Source("同じ.txt", "平面図\n")));
+        Assert.False(NumberedCopy.SameContent(file, Source("別.txt", "立面図\n")));
+    }
+
     private FileInfo Source(string name, string content)
     {
         var path = Path.Combine(sources.FullName, name);
