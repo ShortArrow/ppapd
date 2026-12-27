@@ -34,7 +34,7 @@ public sealed class BlockedNoticeTests : IDisposable
         Assert.Equal(
             """
             「図面一式.zip」は配送しませんでした。
-            この ZIP は展開すると 2 GB を超えるか、中のファイルが 1 万個を超えるので、保存先の空き容量を守るため途中で展開を止めました。途中まで展開したファイルは消してあります。
+            この ZIP は展開すると 2 GB を超えるか、中のファイルとフォルダーが合わせて 1 万個を超えるので、保存先の空き容量を守るため途中で展開を止めました。途中まで展開したファイルは消してあります。
             次のどちらかをしてください。
             ・送った人に心当たりがない場合：この ZIP を開かずに、メールごと削除してください。
             ・必要なファイルの場合：送った人に連絡し、いくつかに分けて送り直してもらってください。
@@ -42,6 +42,14 @@ public sealed class BlockedNoticeTests : IDisposable
 
             """.ReplaceLineEndings("\r\n"),
             File.ReadAllText(Path.Combine(destination.FullName, "図面一式.zip.blocked.txt")));
+    }
+
+    [Fact]
+    public void The_size_notice_tells_that_folders_count_toward_the_ten_thousand_as_the_limit_counts_them()
+    {
+        BlockedNotice.Write(destination, "図面一式.zip", BlockReason.TooLarge);
+
+        Assert.Contains("フォルダー", File.ReadAllText(Path.Combine(destination.FullName, "図面一式.zip.blocked.txt")));
     }
 
     [Fact]
