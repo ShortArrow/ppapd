@@ -31,6 +31,10 @@ public static class ZipExtractor
     /// The archive holds more entries, or its files add up to more bytes as actually extracted, than
     /// <see cref="ExtractionLimits.Default"/> allows.
     /// </exception>
+    /// <exception cref="InvalidFormatException">
+    /// The content of a file entry does not match the CRC-32 the archive records. What SharpCompress throws while
+    /// reading, for instance on a wrong password, passes through as it is.
+    /// </exception>
     public static void Extract(Stream zip, DirectoryInfo destination, string? password = null) =>
         Extract(zip, destination, password, ExtractionLimits.Default);
 
