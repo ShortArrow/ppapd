@@ -428,5 +428,45 @@
     "expects": [
       "A_sender_or_project_missing_what_it_needs_is_refused"
     ]
+  },
+  {
+    "name": "failure exits with the code of a refused caller",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/StopOnFailure.cs",
+    "old": "ExitCode = 2",
+    "new": "ExitCode = 1",
+    "expects": [
+      "The_failure_code_is_apart_from_the_code_a_refused_caller_gets"
+    ]
+  },
+  {
+    "name": "written before the budget is spent",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ByteBudget.cs",
+    "old": "budget.Spend(buffer.Length);\n            inner.Write(buffer);",
+    "new": "inner.Write(buffer);\n            budget.Spend(buffer.Length);",
+    "expects": [
+      "A_write_past_the_budget_is_refused_before_any_of_it_reaches_the_stream_behind"
+    ]
+  },
+  {
+    "name": "failure to remove a held mark not caught",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZoneMark.cs",
+    "old": "e is IOException or UnauthorizedAccessException or NotSupportedException",
+    "new": "e is UnauthorizedAccessException or NotSupportedException",
+    "expects": [
+      "Removing_a_mark_that_another_program_holds_open_leaves_it_as_it_was_and_says_so"
+    ]
+  },
+  {
+    "name": "refused caller exits with the code of a failure",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/CallerCheck.cs",
+    "old": "RefusedExitCode = 1",
+    "new": "RefusedExitCode = 2",
+    "expects": [
+      "The_failure_code_is_apart_from_the_code_a_refused_caller_gets"
+    ]
   }
 ]

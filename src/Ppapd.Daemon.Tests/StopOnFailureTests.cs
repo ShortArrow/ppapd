@@ -32,9 +32,7 @@ public sealed class StopOnFailureTests
     [Fact]
     public void The_failure_code_is_apart_from_the_code_a_refused_caller_gets()
     {
-        const int refusedCaller = 1;
-
-        Assert.NotEqual(refusedCaller, StopOnFailure.ExitCode);
+        Assert.NotEqual(CallerCheck.RefusedExitCode, StopOnFailure.ExitCode);
     }
 
     [Fact]

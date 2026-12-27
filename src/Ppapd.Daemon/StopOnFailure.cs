@@ -3,7 +3,7 @@ namespace Ppapd.Daemon;
 /// <summary>The last guard around the daemon, so that it never stops without saying why in its log.</summary>
 internal static class StopOnFailure
 {
-    /// <summary>The exit code of a daemon stopped by an exception; apart from 1, which <see cref="CallerCheck"/> refusing gives.</summary>
+    /// <summary>The exit code of a daemon stopped by an exception; apart from <see cref="CallerCheck.RefusedExitCode"/>.</summary>
     public const int ExitCode = 2;
 
     /// <summary>
