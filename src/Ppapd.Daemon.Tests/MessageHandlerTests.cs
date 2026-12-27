@@ -107,6 +107,18 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Downloading_the_same_zip_of_the_same_mail_again_delivers_nothing_more()
+    {
+        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Single(ledger.DeliveriesOf("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void A_zip_whose_files_cannot_take_the_internet_mark_is_still_delivered_and_the_failure_is_logged()
     {
         var path = SaveZip("図面一式.zip", "図面/A-001.txt");
@@ -119,6 +131,44 @@ public sealed class MessageHandlerTests : IDisposable
         Assert.Equal("delivered", (string)reply["state"]!);
         Assert.True(File.Exists(Path.Combine(DeliveryFolder.FullName, "図面", "A-001.txt")));
         Assert.Contains(log, line => line.Contains("internet mark"));
+    }
+
+    [Fact]
+    public void An_encrypted_zip_whose_files_cannot_take_the_internet_mark_is_still_delivered_and_the_failure_is_logged()
+    {
+        var handler = new MessageHandler(
+            settings, ledger, store, hashes, new WorkFolders(temp.CreateSubdirectory("work")), () => now, revealed.Add, log.Add,
+            applyMark: (_, _) => false);
+        handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        var reply = handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Contains(log, line => line.Contains("internet mark"));
+    }
+
+    [Fact]
+    public void A_file_another_mail_already_delivered_with_the_same_content_is_not_copied_again()
+    {
+        var path = SaveDownload("図面.pdf", "pdf\n");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", path)));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Equal(["図面.pdf"], DeliveryFolder.EnumerateFiles().Select(file => file.Name));
+    }
+
+    [Fact]
+    public void Files_of_a_zip_found_already_in_the_folder_are_recorded_for_the_mail_all_the_same()
+    {
+        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", path)));
+
+        Assert.Equal(["図面/A-001.txt"], ledger.DeliveriesOf("<m2@example.co.jp>").Single().FileNames);
+        Assert.Equal(["A-001.txt"], DeliveryFolder.EnumerateFiles("*", SearchOption.AllDirectories).Select(file => file.Name));
     }
 
     [Fact]
@@ -508,6 +558,39 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Reopening_a_password_mail_gives_the_most_pressing_state_of_the_zip_mail_it_opened()
+    {
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveZip("抜け出す.zip", "../外.txt"))));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("blocked", (string)reply["state"]!);
+    }
+
+    [Fact]
+    public void A_password_mail_from_another_person_of_the_same_organization_in_another_conversation_opens_the_zip()
+    {
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        var reply = Handler.Handle(PasswordMail(conversation: "c2", from: "hanako@example.co.jp", passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+    }
+
+    [Fact]
+    public void A_password_mail_of_another_organization_that_came_first_is_not_tried_on_the_zip()
+    {
+        Handler.Handle(PasswordMail(conversation: "c2", from: "someone@other.example", passwords: ["Sample-Pass-2026"]));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        Assert.Equal("waiting", (string)reply["state"]!);
+        Assert.False(DeliveryFolder.Exists);
+    }
+
+    [Fact]
     public void A_password_mail_whose_candidates_all_failed_is_not_recorded_as_having_opened_a_zip()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
@@ -622,11 +705,12 @@ public sealed class MessageHandlerTests : IDisposable
     };
 
     private static JsonObject PasswordMail(
-        string conversation = "c1", DateTimeOffset? received = null, string messageId = "<pw@example.co.jp>", params string[] passwords)
+        string conversation = "c1", DateTimeOffset? received = null, string messageId = "<pw@example.co.jp>",
+        string from = "taro@example.co.jp", params string[] passwords)
     {
         var request = Request(
             "process",
-            ("mail", Mail(subject: "パスワードのお知らせ", messageId: messageId, conversation: conversation, received: received ?? Received.AddMinutes(1))),
+            ("mail", Mail(subject: "パスワードのお知らせ", messageId: messageId, conversation: conversation, from: from, received: received ?? Received.AddMinutes(1))),
             ("body", "お世話になっております。パスワード：" + string.Join(" ", passwords)));
         request["passwords"] = new JsonArray(passwords.Select(password => (JsonNode)password).ToArray());
         return request;

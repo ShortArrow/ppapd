@@ -44,6 +44,23 @@ public sealed class WorkFoldersTests : IDisposable
     }
 
     [Fact]
+    public void A_file_put_into_a_work_folder_is_open_to_the_current_user_alone()
+    {
+        using var folder = new WorkFolders(root).Create();
+
+        foreach (var inside in new[] { folder.Directory, folder.Repacked })
+        {
+            var file = new FileInfo(Path.Combine(inside.FullName, "extracted.txt"));
+            File.WriteAllText(file.FullName, "sample\n");
+            var rules = file.GetAccessControl().GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
+                .Cast<FileSystemAccessRule>().ToList();
+
+            Assert.NotEmpty(rules);
+            Assert.All(rules, rule => Assert.Equal(WindowsIdentity.GetCurrent().User, rule.IdentityReference));
+        }
+    }
+
+    [Fact]
     public void Disposing_a_work_folder_deletes_it_with_everything_in_it()
     {
         var folder = new WorkFolders(root).Create();
