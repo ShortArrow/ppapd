@@ -1,3 +1,6 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+
 namespace Ppapd.ZipExtraction;
 
 /// <summary>Delivers one received ZIP into its delivery folder (docs/PRD.md, F-4).</summary>
@@ -136,13 +139,12 @@ public static class ZipDelivery
         }
         try
         {
-            using var ours = System.IO.Compression.ZipFile.OpenRead(repacked.FullName);
-            using var theirs = System.IO.Compression.ZipFile.OpenRead(existing.FullName);
+            using var ours = ZipFile.OpenRead(repacked.FullName);
+            using var theirs = ZipFile.OpenRead(existing.FullName);
             var ourFiles = FilesOf(ours);
             var theirFiles = FilesOf(theirs);
-            return ourFiles.Count == theirFiles.Count
-                && ourFiles.Zip(theirFiles).All(pair => pair.First.FullName == pair.Second.FullName && pair.First.Length == pair.Second.Length)
-                && ourFiles.Zip(theirFiles).All(pair => Sha256Within(pair.First, pair.First.Length) is { } mine && Sha256Within(pair.Second, pair.First.Length) is { } other && mine.SequenceEqual(other));
+            var pairs = ourFiles.Zip(theirFiles).ToList();
+            return ourFiles.Count == theirFiles.Count && pairs.All(SameNameAndStatedSize) && pairs.All(SameContent);
         }
         catch (Exception e) when (e is InvalidDataException or NotSupportedException)
         {
@@ -150,14 +152,23 @@ public static class ZipDelivery
         }
     }
 
-    private static List<System.IO.Compression.ZipArchiveEntry> FilesOf(System.IO.Compression.ZipArchive archive) =>
+    private static bool SameNameAndStatedSize((ZipArchiveEntry Ours, ZipArchiveEntry Theirs) pair) =>
+        pair.Ours.FullName == pair.Theirs.FullName && pair.Ours.Length == pair.Theirs.Length;
+
+    /// <summary>Whether both entries hold the same bytes, reading theirs to at most one byte past the length of ours.</summary>
+    private static bool SameContent((ZipArchiveEntry Ours, ZipArchiveEntry Theirs) pair) =>
+        Sha256Within(pair.Ours, pair.Ours.Length) is { } mine
+        && Sha256Within(pair.Theirs, pair.Ours.Length) is { } other
+        && mine.SequenceEqual(other);
+
+    private static List<ZipArchiveEntry> FilesOf(ZipArchive archive) =>
         archive.Entries.Where(entry => !entry.FullName.EndsWith('/')).OrderBy(entry => entry.FullName, StringComparer.Ordinal).ToList();
 
     /// <summary>The SHA-256 of <paramref name="entry"/>, or <c>null</c> when it holds more than <paramref name="limit"/> bytes; reads at most one byte past it.</summary>
-    private static byte[]? Sha256Within(System.IO.Compression.ZipArchiveEntry entry, long limit)
+    private static byte[]? Sha256Within(ZipArchiveEntry entry, long limit)
     {
         using var content = entry.Open();
-        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
         long total = 0;
         int read;
@@ -176,7 +187,7 @@ public static class ZipDelivery
     {
         try
         {
-            using var archive = System.IO.Compression.ZipFile.OpenRead(zip.FullName);
+            using var archive = ZipFile.OpenRead(zip.FullName);
             return archive.Comment;
         }
         catch (InvalidDataException)
