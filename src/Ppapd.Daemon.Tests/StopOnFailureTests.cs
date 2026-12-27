@@ -30,6 +30,14 @@ public sealed class StopOnFailureTests
     }
 
     [Fact]
+    public void The_failure_code_is_apart_from_the_code_a_refused_caller_gets()
+    {
+        const int refusedCaller = 1;
+
+        Assert.NotEqual(refusedCaller, StopOnFailure.ExitCode);
+    }
+
+    [Fact]
     public void A_log_that_cannot_be_written_still_stops_the_daemon_with_the_failure_code()
     {
         var exitCode = StopOnFailure.Run(
