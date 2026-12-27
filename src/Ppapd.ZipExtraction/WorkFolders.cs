@@ -116,7 +116,11 @@ public sealed class WorkFolder : IDisposable
     /// </summary>
     public DirectoryInfo Repacked { get; }
 
-    /// <summary>Deletes everything in the work folder while still holding its lock, then releases the lock and removes the folder.</summary>
+    /// <summary>
+    /// Deletes everything in the work folder while still holding its lock, then releases the lock and removes the folder.
+    /// The emptied folder stays when that removal fails, for instance because another daemon locked it as a leftover right
+    /// after the release; <see cref="WorkFolders.RemoveLeftovers"/> removes it then or at a later start.
+    /// </summary>
     /// <exception cref="IOException">Something still holds a file in the folder; the lock is released all the same, and the folder stays.</exception>
     public void Dispose()
     {
