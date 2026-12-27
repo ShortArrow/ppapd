@@ -46,14 +46,14 @@ internal sealed class PairingStore : IDisposable
     {
         connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString());
         connection.Open();
-        Execute("""
+        connection.Execute("""
             CREATE TABLE IF NOT EXISTS waiting_zips (
                 message_id TEXT NOT NULL, conversation_id TEXT NOT NULL, sender TEXT NOT NULL, domain TEXT NOT NULL,
                 received INTEGER NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, folder TEXT NOT NULL, state TEXT NOT NULL,
                 recorded INTEGER NOT NULL,
                 PRIMARY KEY (message_id, sha256))
             """);
-        Execute("""
+        connection.Execute("""
             CREATE TABLE IF NOT EXISTS waiting_passwords (
                 message_id TEXT NOT NULL PRIMARY KEY, conversation_id TEXT NOT NULL, sender TEXT NOT NULL, domain TEXT NOT NULL,
                 received INTEGER NOT NULL, candidates BLOB NOT NULL, recorded INTEGER NOT NULL)
@@ -61,7 +61,7 @@ internal sealed class PairingStore : IDisposable
     }
 
     /// <summary>Records <paramref name="zip"/> as waiting since <paramref name="recorded"/>, from which its 24 hours count (F-3.2).</summary>
-    public void AddZip(WaitingZip zip, DateTimeOffset recorded) => Execute(
+    public void AddZip(WaitingZip zip, DateTimeOffset recorded) => connection.Execute(
         """
         INSERT OR REPLACE INTO waiting_zips (message_id, conversation_id, sender, domain, received, path, sha256, folder, state, recorded)
         VALUES ($message, $conversation, $sender, $domain, $received, $path, $sha, $folder, $state, $recorded)
@@ -73,7 +73,7 @@ internal sealed class PairingStore : IDisposable
     /// Records <paramref name="candidates"/>, encrypted with DPAPI for the current user (S-4), as waiting since
     /// <paramref name="recorded"/>, from which their 24 hours count (F-3.6).
     /// </summary>
-    public void AddPasswords(MailKey mail, IReadOnlyList<string> candidates, DateTimeOffset recorded) => Execute(
+    public void AddPasswords(MailKey mail, IReadOnlyList<string> candidates, DateTimeOffset recorded) => connection.Execute(
         """
         INSERT OR REPLACE INTO waiting_passwords (message_id, conversation_id, sender, domain, received, candidates, recorded)
         VALUES ($message, $conversation, $sender, $domain, $received, $candidates, $recorded)
@@ -109,14 +109,14 @@ internal sealed class PairingStore : IDisposable
         return found;
     }
 
-    public void SetState(string messageId, string sha256, PairingState state) => Execute(
+    public void SetState(string messageId, string sha256, PairingState state) => connection.Execute(
         "UPDATE waiting_zips SET state = $state WHERE message_id = $message AND sha256 = $sha",
         [("$state", state.ToString()), ("$message", messageId), ("$sha", sha256)]);
 
-    public void RemoveZip(string messageId, string sha256) => Execute(
+    public void RemoveZip(string messageId, string sha256) => connection.Execute(
         "DELETE FROM waiting_zips WHERE message_id = $message AND sha256 = $sha", [("$message", messageId), ("$sha", sha256)]);
 
-    public void RemovePasswords(string messageId) => Execute(
+    public void RemovePasswords(string messageId) => connection.Execute(
         "DELETE FROM waiting_passwords WHERE message_id = $message", [("$message", messageId)]);
 
     /// <summary>
@@ -126,8 +126,8 @@ internal sealed class PairingStore : IDisposable
     public void Purge(DateTimeOffset now)
     {
         var cutoff = (now - PairingWindow.KeepWaiting).ToUnixTimeMilliseconds();
-        Execute("DELETE FROM waiting_zips WHERE recorded < $cutoff", [("$cutoff", cutoff)]);
-        Execute("DELETE FROM waiting_passwords WHERE recorded < $cutoff", [("$cutoff", cutoff)]);
+        connection.Execute("DELETE FROM waiting_zips WHERE recorded < $cutoff", [("$cutoff", cutoff)]);
+        connection.Execute("DELETE FROM waiting_passwords WHERE recorded < $cutoff", [("$cutoff", cutoff)]);
     }
 
     /// <summary>
@@ -142,7 +142,7 @@ internal sealed class PairingStore : IDisposable
             PairingState.ExtractFailed => DeliveryState.ExtractFailed,
             _ => DeliveryState.Waiting,
         }).ToList();
-        using (var command = Command("SELECT 1 FROM waiting_passwords WHERE message_id = $message", [("$message", messageId)]))
+        using (var command = connection.Command("SELECT 1 FROM waiting_passwords WHERE message_id = $message", [("$message", messageId)]))
         {
             if (command.ExecuteScalar() is not null)
             {
@@ -182,7 +182,7 @@ internal sealed class PairingStore : IDisposable
 
     private List<WaitingZip> ReadZips()
     {
-        using var command = Command("SELECT message_id, conversation_id, sender, domain, received, path, sha256, folder, state FROM waiting_zips", []);
+        using var command = connection.Command("SELECT message_id, conversation_id, sender, domain, received, path, sha256, folder, state FROM waiting_zips", []);
         using var reader = command.ExecuteReader();
         var zips = new List<WaitingZip>();
         while (reader.Read())
@@ -195,7 +195,7 @@ internal sealed class PairingStore : IDisposable
     /// <summary>Every waiting password record, its candidates still encrypted.</summary>
     private List<(MailKey Key, byte[] Encrypted)> ReadPasswordRows()
     {
-        using var command = Command("SELECT message_id, conversation_id, sender, domain, received, candidates FROM waiting_passwords", []);
+        using var command = connection.Command("SELECT message_id, conversation_id, sender, domain, received, candidates FROM waiting_passwords", []);
         using var reader = command.ExecuteReader();
         var rows = new List<(MailKey, byte[])>();
         while (reader.Read())
@@ -214,21 +214,4 @@ internal sealed class PairingStore : IDisposable
         ("$message", mail.MessageId), ("$conversation", mail.ConversationId), ("$sender", mail.SenderHash),
         ("$domain", mail.DomainHash), ("$received", mail.Received.ToUnixTimeMilliseconds()),
     ];
-
-    private void Execute(string sql, params (string Name, object Value)[] parameters)
-    {
-        using var command = Command(sql, parameters);
-        command.ExecuteNonQuery();
-    }
-
-    private SqliteCommand Command(string sql, (string Name, object Value)[] parameters)
-    {
-        var command = connection.CreateCommand();
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-        return command;
-    }
 }
