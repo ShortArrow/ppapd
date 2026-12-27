@@ -129,7 +129,8 @@ internal sealed class MessageHandler(
         {
             return;
         }
-        TryOpen(zip, Limited(waiting.SelectMany(passwords => passwords.Candidates), "download"), waiting.Select(passwords => passwords.Mail.MessageId).ToList());
+        TryOpen(zip, Limited(waiting.SelectMany(passwords => passwords.Candidates), "download"),
+            candidate => waiting.Where(passwords => passwords.Candidates.Contains(candidate)).Select(passwords => passwords.Mail.MessageId));
         foreach (var passwords in waiting)
         {
             store.RemovePasswords(passwords.Mail.MessageId);
@@ -164,7 +165,7 @@ internal sealed class MessageHandler(
             store.AddPasswords(key, tried, now());
             return DeliveryState.Waiting;
         }
-        return DeliveryStates.MostPressing(zips.Select(zip => TryOpen(zip, tried, [mail.MessageId])));
+        return DeliveryStates.MostPressing(zips.Select(zip => TryOpen(zip, tried, _ => [mail.MessageId])));
     }
 
     /// <summary>
@@ -186,8 +187,8 @@ internal sealed class MessageHandler(
     /// until one delivers it (F-3.5). Each failed try leaves nothing behind (F-4.8). A failure after the ZIP opened is not
     /// a wrong password: it is thrown, and the ZIP keeps waiting.
     /// </summary>
-    /// <param name="passwordMails">The password mails the candidates came from, recorded as having opened the ZIP when one does (F-6.4).</param>
-    private DeliveryState TryOpen(WaitingZip zip, IReadOnlyList<string> candidates, IReadOnlyList<string> passwordMails)
+    /// <param name="mailsHolding">The password mails a candidate came from; those of the candidate that opens the ZIP are recorded as having opened it (F-6.4).</param>
+    private DeliveryState TryOpen(WaitingZip zip, IReadOnlyList<string> candidates, Func<string, IEnumerable<string>> mailsHolding)
     {
         FileInfo file;
         try
@@ -221,7 +222,7 @@ internal sealed class MessageHandler(
                 continue;
             }
             ledger.Record(DeliveryOf(zip.Mail.MessageId, zip.Sha256, folder, LogUnmarked(result)));
-            foreach (var passwordMail in passwordMails)
+            foreach (var passwordMail in mailsHolding(candidate))
             {
                 ledger.RecordOpened(passwordMail, zip.Mail.MessageId);
             }
