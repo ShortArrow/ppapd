@@ -516,7 +516,8 @@
     "old": "waiting.Where(passwords => passwords.Candidates.Contains(candidate)).Select(",
     "new": "waiting.Select(",
     "expects": [
-      "Given_two_password_mails_waiting_when_the_candidate_of_one_opens_the_zip_then_reopening_the_other_waits_for_its_own_zip"
+      "Given_two_password_mails_waiting_when_the_candidate_of_one_opens_the_zip_then_reopening_the_other_waits_for_its_own_zip",
+      "Given_one_of_two_waiting_password_mails_opened_its_zip_when_the_other_zip_mail_is_opened_and_the_other_password_mail_reopened_then_the_other_zip_is_delivered"
     ]
   }
 ]
