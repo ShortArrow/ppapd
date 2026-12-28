@@ -39,9 +39,10 @@ public sealed class WorkFolders(DirectoryInfo root)
 
     /// <summary>
     /// Deletes every work folder under the root whose lock nobody holds, that is, those left when a daemon stopped
-    /// partway. Folders other daemons are using are kept, and one that cannot be deleted yet is skipped; this never throws
-    /// for a single folder, so the daemon still starts.
+    /// partway. Folders other daemons are using are kept, and one that cannot be deleted yet is skipped, so that such a
+    /// folder does not keep the daemon from starting.
     /// </summary>
+    /// <exception cref="UnauthorizedAccessException">Access to the root, or to the lock file of a folder, is denied.</exception>
     public void RemoveLeftovers()
     {
         if (!root.Exists)
@@ -65,7 +66,7 @@ public sealed class WorkFolders(DirectoryInfo root)
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // Something else still holds a file in it; the next start tries again.
+                // It cannot be deleted yet, for instance while something else holds a file in it; the next start tries again.
             }
         }
     }
@@ -115,8 +116,12 @@ public sealed class WorkFolder : IDisposable
     /// </summary>
     public DirectoryInfo Repacked { get; }
 
-    /// <summary>Deletes everything in the work folder while still holding its lock, then releases the lock and removes the folder.</summary>
-    /// <exception cref="IOException">Something still holds a file in the folder; the lock is released all the same.</exception>
+    /// <summary>
+    /// Deletes everything in the work folder while still holding its lock, then releases the lock and removes the folder.
+    /// The emptied folder stays when that removal fails, for instance because another daemon locked it as a leftover right
+    /// after the release; <see cref="WorkFolders.RemoveLeftovers"/> removes it then or at a later start.
+    /// </summary>
+    /// <exception cref="IOException">Something still holds a file in the folder; the lock is released all the same, and the folder stays.</exception>
     public void Dispose()
     {
         try

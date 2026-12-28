@@ -18,7 +18,7 @@ internal static class NativeMessage
 
     /// <summary>The next message on <paramref name="input"/>, or <c>null</c> when the input ends before one starts.</summary>
     /// <exception cref="EndOfStreamException">The input ends inside a message.</exception>
-    /// <exception cref="InvalidDataException">The length is beyond <see cref="MaxIncomingBytes"/>, or the body is not a JSON object.</exception>
+    /// <exception cref="InvalidDataException">The length is negative or beyond <see cref="MaxIncomingBytes"/>, or the body is not a JSON object.</exception>
     public static JsonObject? Read(Stream input)
     {
         Span<byte> header = stackalloc byte[4];
