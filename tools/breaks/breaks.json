@@ -468,5 +468,15 @@
     "expects": [
       "The_failure_code_is_apart_from_the_code_a_refused_caller_gets"
     ]
+  },
+  {
+    "name": "every waiting password mail recorded as having opened the zip",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "waiting.Where(passwords => passwords.Candidates.Contains(candidate)).Select(",
+    "new": "waiting.Select(",
+    "expects": [
+      "Given_two_password_mails_waiting_when_the_candidate_of_one_opens_the_zip_then_reopening_the_other_waits_for_its_own_zip"
+    ]
   }
 ]
