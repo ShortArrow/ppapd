@@ -402,6 +402,21 @@ public sealed class ZipDeliveryTests : IDisposable
     }
 
     [Fact]
+    public void Removing_a_mark_that_another_program_holds_open_leaves_it_as_it_was_and_says_so()
+    {
+        var file = new FileInfo(Path.Combine(destination.FullName, "held.txt"));
+        File.WriteAllText(file.FullName, "sample\n");
+        Assert.True(ZoneMark.Apply(file, InternetMark));
+
+        using (new FileStream(file.FullName + ":Zone.Identifier", FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.False(ZoneMark.Apply(file, null));
+        }
+
+        Assert.Equal(InternetMark, MarkOf("held.txt"));
+    }
+
+    [Fact]
     public void Marking_a_file_that_cannot_take_the_mark_leaves_it_as_it_was_and_says_so()
     {
         var file = new FileInfo(Path.Combine(destination.FullName, "readonly.txt"));
