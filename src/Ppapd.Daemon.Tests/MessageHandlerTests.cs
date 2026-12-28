@@ -647,6 +647,39 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_two_password_mails_waiting_when_the_candidate_of_one_opens_the_zip_then_reopening_the_other_waits_for_its_own_zip()
+    {
+        Handler.Handle(PasswordMail(messageId: "<pw-other@example.co.jp>", received: Received.AddMinutes(1), passwords: ["for-another-zip"]));
+        Handler.Handle(PasswordMail(messageId: "<pw-this@example.co.jp>", received: Received.AddMinutes(2), passwords: ["Sample-Pass-2026"]));
+        var delivered = Handler.Handle(Request("download", ("mail", Mail(received: Received.AddMinutes(3))), ("path", SaveEncryptedZip())));
+
+        var reopened = Handler.Handle(PasswordMail(messageId: "<pw-other@example.co.jp>", received: Received.AddMinutes(1), passwords: ["for-another-zip"]));
+
+        Assert.Equal("delivered", (string)delivered["state"]!);
+        Assert.Equal(["<m1@example.co.jp>"], ledger.ZipMailsOpenedBy("<pw-this@example.co.jp>"));
+        Assert.Empty(ledger.ZipMailsOpenedBy("<pw-other@example.co.jp>"));
+        Assert.Equal("waiting", (string)reopened["state"]!);
+        Assert.Single(store.PasswordsFor(new MailKey("<any>", "c1", "", "", Received)));
+    }
+
+    [Fact]
+    public void Given_one_of_two_waiting_password_mails_opened_its_zip_when_the_other_zip_mail_is_opened_and_the_other_password_mail_reopened_then_the_other_zip_is_delivered()
+    {
+        Handler.Handle(PasswordMail(messageId: "<pw-other@example.co.jp>", received: Received.AddMinutes(1), passwords: ["for-another-zip"]));
+        Handler.Handle(PasswordMail(messageId: "<pw-this@example.co.jp>", received: Received.AddMinutes(2), passwords: ["Sample-Pass-2026"]));
+        Handler.Handle(Request("download", ("mail", Mail(received: Received.AddMinutes(3))), ("path", SaveEncryptedZip())));
+        var otherZip = Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>", received: Received.AddMinutes(4))), ("path", SaveEncryptedZip("ppap-zipcrypto-another-password.zip"))));
+
+        var reopened = Handler.Handle(PasswordMail(messageId: "<pw-other@example.co.jp>", received: Received.AddMinutes(1), passwords: ["for-another-zip"]));
+
+        Assert.Equal("waiting", (string)otherZip["state"]!);
+        Assert.Equal("delivered", (string)reopened["state"]!);
+        Assert.True(File.Exists(Path.Combine(DeliveryFolder.FullName, "別件.txt")));
+        Assert.Equal(DeliveryState.Delivered, Status("<m2@example.co.jp>"));
+        Assert.Equal(["<m2@example.co.jp>"], ledger.ZipMailsOpenedBy("<pw-other@example.co.jp>"));
+    }
+
+    [Fact]
     public void Neither_the_body_nor_a_password_nor_the_sender_address_is_written_to_the_database()
     {
         Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
