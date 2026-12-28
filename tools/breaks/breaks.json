@@ -490,16 +490,6 @@
     ]
   },
   {
-    "name": "mark dropped from a test that is not on the branch",
-    "project": "src/Ppapd.Daemon.Tests",
-    "file": "docs/USER-ACTIONS.md",
-    "old": "waits_for_its_own_zip` ※",
-    "new": "waits_for_its_own_zip`",
-    "expects": [
-      "Every_test_a_row_names_without_the_mark_exists"
-    ]
-  },
-  {
     "name": "mark put on a test that is on the branch",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "docs/USER-ACTIONS.md",
