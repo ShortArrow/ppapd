@@ -470,6 +470,56 @@
     ]
   },
   {
+    "name": "table row names a test that does not exist",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "`Starting_without_a_caller_is_refused` | 合う |",
+    "new": "`Starting_without_any_caller_is_refused` | 合う |",
+    "expects": [
+      "Every_test_a_row_names_without_the_mark_exists"
+    ]
+  },
+  {
+    "name": "table row marked as matching names no test",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "`Starting_without_a_caller_is_refused` | 合う |",
+    "new": "なし | 合う |",
+    "expects": [
+      "Every_row_names_a_test_that_exists_unless_its_verdict_is_one_that_needs_none"
+    ]
+  },
+  {
+    "name": "mark dropped from a test that is not on the branch",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "waits_for_its_own_zip` ※",
+    "new": "waits_for_its_own_zip`",
+    "expects": [
+      "Every_test_a_row_names_without_the_mark_exists"
+    ]
+  },
+  {
+    "name": "mark put on a test that is on the branch",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "is_not_copied_again`（別のメールの場合）",
+    "new": "is_not_copied_again` ※（別のメールの場合）",
+    "expects": [
+      "Every_test_a_row_marks_as_not_on_the_branch_yet_is_absent"
+    ]
+  },
+  {
+    "name": "rows of a table cut off from its header",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "| --- | --- | --- | --- | --- | --- | --- |\n| A1 |",
+    "new": "| --- | --- | --- | --- | --- | --- | --- |\n\n| A1 |",
+    "expects": [
+      "The_rows_of_every_table_with_a_test_column_are_read"
+    ]
+  },
+  {
     "name": "every waiting password mail recorded as having opened the zip",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
