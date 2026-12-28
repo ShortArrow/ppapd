@@ -7,7 +7,7 @@ namespace Ppapd.Daemon;
 /// <param name="MessageId">The mail the file came with.</param>
 /// <param name="Sha256">The SHA-256 of the received file, in hexadecimal.</param>
 /// <param name="Folder">The delivery folder.</param>
-/// <param name="FileNames">The files written, relative to <paramref name="Folder"/>.</param>
+/// <param name="FileNames">The files written, and those found there already with the same content, relative to <paramref name="Folder"/>.</param>
 /// <param name="Blocked">Whether the file was a blocked ZIP (F-4.7), <paramref name="FileNames"/> then holding its notice.</param>
 internal sealed record Delivery(string MessageId, string Sha256, string Folder, IReadOnlyList<string> FileNames, bool Blocked = false);
 

@@ -8,6 +8,9 @@ internal static class CallerCheck
     /// <summary>The host manifest of S-2, beside the daemon's executable.</summary>
     public const string ManifestFileName = "host-manifest.json";
 
+    /// <summary>The exit code of a daemon that refused its caller.</summary>
+    public const int RefusedExitCode = 1;
+
     /// <summary>
     /// Whether the first of <paramref name="args"/>, the origin Chrome passes, is one of the <c>allowed_origins</c> of the
     /// manifest in <paramref name="hostFolder"/>. A manifest that is missing or cannot be read allows no one.
