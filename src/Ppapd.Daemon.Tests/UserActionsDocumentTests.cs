@@ -14,7 +14,7 @@ public class UserActionsDocumentTests
     /// <summary>What 今の動き starts with in a row that may name no test: judged by reading, known to differ, not checked, not built.</summary>
     private static readonly string[] VerdictsNeedingNoTest = ["合う（読んだだけ）", "違う", "未確認", "未実装"];
 
-    private static readonly DirectoryInfo Repository = FindRepository();
+    private static readonly DirectoryInfo Repository = RepositoryRoot.Find();
     private static readonly IReadOnlyList<Row> Rows = ReadRows();
     private static readonly IReadOnlySet<string> Tests = ReadTestNames();
 
@@ -125,17 +125,5 @@ public class UserActionsDocumentTests
             }
         }
         return false;
-    }
-
-    private static DirectoryInfo FindRepository()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "docs", "USER-ACTIONS.md")))
-            {
-                return folder;
-            }
-        }
-        throw new FileNotFoundException("docs/USER-ACTIONS.md was not found above the test binaries.");
     }
 }
