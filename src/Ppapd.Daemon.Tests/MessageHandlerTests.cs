@@ -463,6 +463,77 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_a_zip_mail_in_mismatch_when_the_zip_is_saved_again_and_the_password_mail_reopened_then_the_zip_is_delivered()
+    {
+        GivenTheZipMailInMismatch();
+
+        var savedAgain = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        var reopened = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("waiting", (string)savedAgain["state"]!);
+        Assert.Equal("delivered", (string)reopened["state"]!);
+        Assert.Equal(SampleFiles, DeliveredFiles());
+        Assert.Equal(DeliveryState.Delivered, Status("<m1@example.co.jp>"));
+    }
+
+    [Fact]
+    public void Given_a_zip_in_mismatch_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then()
+    {
+        GivenTheZipMailInMismatch();
+        now = now.AddHours(20);
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        ThenTheZipMailWaitsFor24HoursFromNow(reply);
+    }
+
+    [Fact]
+    public void Given_a_zip_no_candidate_opened_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then()
+    {
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        Handler.Handle(PasswordMail(passwords: ["wrong"]));
+        Assert.Equal(DeliveryState.ExtractFailed, Status("<m1@example.co.jp>"));
+        now = now.AddHours(20);
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+
+        ThenTheZipMailWaitsFor24HoursFromNow(reply);
+    }
+
+    [Fact]
+    public void Given_every_zip_a_password_mail_pairs_with_is_in_mismatch_when_the_password_mail_is_opened_then_no_candidate_is_tried_and_the_password_mail_waits()
+    {
+        GivenTheZipMailInMismatch();
+        SaveEncryptedZip();
+
+        var reply = Handler.Handle(PasswordMail(messageId: "<pw-later@example.co.jp>", received: Received.AddMinutes(2), passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("waiting", (string)reply["state"]!);
+        Assert.False(DeliveryFolder.Exists);
+        Assert.Equal(DeliveryState.Waiting, Status("<pw-later@example.co.jp>"));
+        Assert.Equal(DeliveryState.Mismatch, Status("<m1@example.co.jp>"));
+    }
+
+    /// <summary>The ZIP of the ZIP mail was removed while it waited, and the password mail found it gone (F-3.4).</summary>
+    private void GivenTheZipMailInMismatch()
+    {
+        var path = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        File.Delete(path);
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        Assert.Equal(DeliveryState.Mismatch, Status("<m1@example.co.jp>"));
+    }
+
+    private void ThenTheZipMailWaitsFor24HoursFromNow(JsonObject reply)
+    {
+        Assert.Equal("waiting", (string)reply["state"]!);
+        now = now.Add(PairingWindow.KeepWaiting);
+        Assert.Equal(DeliveryState.Waiting, Status("<m1@example.co.jp>"));
+        now = now.AddMinutes(1);
+        Assert.Equal(DeliveryState.None, Status("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void A_zip_mail_and_its_password_mail_both_opened_days_after_they_arrived_still_pair()
     {
         now = Received.AddDays(3);

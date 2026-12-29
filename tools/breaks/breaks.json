@@ -983,5 +983,59 @@
     "expects": [
       "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
     ]
+  },
+  {
+    "name": "a zip that arrives again keeps the record it had",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "INSERT OR REPLACE INTO waiting_zips",
+    "new": "INSERT OR IGNORE INTO waiting_zips",
+    "expects": [
+      "Given_a_zip_mail_in_mismatch_when_the_zip_is_saved_again_and_the_password_mail_reopened_then_the_zip_is_delivered",
+      "Given_a_zip_in_mismatch_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then",
+      "Given_a_zip_no_candidate_opened_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then"
+    ]
+  },
+  {
+    "name": "a zip that arrives again keeps the time it was first recorded",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "$folder, $state, $recorded)",
+    "new": "$folder, $state, COALESCE((SELECT recorded FROM waiting_zips WHERE message_id = $message AND sha256 = $sha), $recorded))",
+    "expects": [
+      "Given_a_zip_in_mismatch_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then",
+      "Given_a_zip_no_candidate_opened_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then"
+    ]
+  },
+  {
+    "name": "waiting zips are never dropped",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "DELETE FROM waiting_zips WHERE recorded < $cutoff",
+    "new": "DELETE FROM waiting_zips WHERE recorded < 0",
+    "expects": [
+      "Given_a_zip_in_mismatch_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then",
+      "Given_a_zip_no_candidate_opened_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then"
+    ]
+  },
+  {
+    "name": "a zip in mismatch is offered to a password mail",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": ".Where(zip => zip.State != PairingState.Mismatch)",
+    "new": ".Where(zip => true)",
+    "expects": [
+      "Given_every_zip_a_password_mail_pairs_with_is_in_mismatch_when_the_password_mail_is_opened_then_no_candidate_is_tried_and_the_password_mail_waits"
+    ]
+  },
+  {
+    "name": "a password mail that finds no zip to try is not kept",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "store.AddPasswords(key, tried, now());",
+    "new": "",
+    "expects": [
+      "Given_every_zip_a_password_mail_pairs_with_is_in_mismatch_when_the_password_mail_is_opened_then_no_candidate_is_tried_and_the_password_mail_waits"
+    ]
   }
 ]
