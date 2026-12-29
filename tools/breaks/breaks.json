@@ -749,5 +749,239 @@
     "expects": [
       "The_requirements_document_states_how_many_candidates_are_tried_and_kept_in_f_3_5"
     ]
+  },
+  {
+    "name": "pairing range of a conversation or a sender moved away from the other documents",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingWindow.cs",
+    "old": "SameConversationOrSender = TimeSpan.FromHours(24)",
+    "new": "SameConversationOrSender = TimeSpan.FromHours(23)",
+    "expects": [
+      "The_roadmap_states_the_pairing_ranges_and_how_long_a_waiting_record_is_kept",
+      "The_table_of_user_actions_states_the_pairing_ranges"
+    ]
+  },
+  {
+    "name": "pairing range of an organization moved away from the other documents",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingWindow.cs",
+    "old": "SameOrganization = TimeSpan.FromHours(1)",
+    "new": "SameOrganization = TimeSpan.FromHours(2)",
+    "expects": [
+      "The_roadmap_states_the_pairing_ranges_and_how_long_a_waiting_record_is_kept",
+      "The_table_of_user_actions_states_the_pairing_ranges"
+    ]
+  },
+  {
+    "name": "time a waiting record is kept moved away from the other documents",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingWindow.cs",
+    "old": "KeepWaiting = TimeSpan.FromHours(24)",
+    "new": "KeepWaiting = TimeSpan.FromHours(23)",
+    "expects": [
+      "The_readme_states_how_long_a_waiting_password_is_kept",
+      "The_roadmap_states_the_pairing_ranges_and_how_long_a_waiting_record_is_kept",
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "number of candidates moved away from the table of user actions",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PasswordCandidates.cs",
+    "old": "MaxTried = 10;",
+    "new": "MaxTried = 9;",
+    "expects": [
+      "The_table_of_user_actions_states_how_many_candidates_are_tried"
+    ]
+  },
+  {
+    "name": "time limit of a subject regex moved away from the table of user actions",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "MatchTimeout = TimeSpan.FromMilliseconds(100)",
+    "new": "MatchTimeout = TimeSpan.FromMilliseconds(200)",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_subject_regex_may_run"
+    ]
+  },
+  {
+    "name": "readme states a time a waiting password is kept the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "README.md",
+    "old": "パスワードを記録してから 24 時間（既定値）",
+    "new": "パスワードを記録してから 23 時間（既定値）",
+    "expects": [
+      "The_readme_states_how_long_a_waiting_password_is_kept"
+    ]
+  },
+  {
+    "name": "roadmap states a pairing range of a conversation or a sender the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/ROADMAP.md",
+    "old": "それぞれ 24 時間以内、",
+    "new": "それぞれ 23 時間以内、",
+    "expects": [
+      "The_roadmap_states_the_pairing_ranges_and_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "roadmap states a pairing range of an organization the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/ROADMAP.md",
+    "old": "組織が同じ場合は 1 時間以内）",
+    "new": "組織が同じ場合は 2 時間以内）",
+    "expects": [
+      "The_roadmap_states_the_pairing_ranges_and_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "roadmap states a time a waiting record is kept the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/ROADMAP.md",
+    "old": "記録を消すまでの時間（24 時間）",
+    "new": "記録を消すまでの時間（23 時間）",
+    "expects": [
+      "The_roadmap_states_the_pairing_ranges_and_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a range in row C9 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "受信日時が 24 時間より離れている",
+    "new": "受信日時が 23 時間より離れている",
+    "expects": [
+      "The_table_of_user_actions_states_the_pairing_ranges"
+    ]
+  },
+  {
+    "name": "table of user actions states a range in row C10 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "受信日時の差は 24 時間以内で、",
+    "new": "受信日時の差は 23 時間以内で、",
+    "expects": [
+      "The_table_of_user_actions_states_the_pairing_ranges"
+    ]
+  },
+  {
+    "name": "table of user actions states a range in row C11 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "受信日時の差は 1 時間以内である |",
+    "new": "受信日時の差は 2 時間以内である |",
+    "expects": [
+      "The_table_of_user_actions_states_the_pairing_ranges"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row J1 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "| ZIP が待機中である | デーモンが記録してから 24 時間たつ",
+    "new": "| ZIP が待機中である | デーモンが記録してから 23 時間たつ",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row J2 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "| パスワード候補が待機中である | デーモンが記録してから 24 時間たつ",
+    "new": "| パスワード候補が待機中である | デーモンが記録してから 23 時間たつ",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a time away in row J3 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "ブラウザを閉じ、24 時間より長く",
+    "new": "ブラウザを閉じ、23 時間より長く",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row J3 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "デーモンが記録してから 24 時間たったら",
+    "new": "デーモンが記録してから 23 時間たったら",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row J4 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "待機の記録が 24 時間で消えた",
+    "new": "待機の記録が 23 時間で消えた",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a number of candidates met in row C6 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "候補が 11 個以上ある",
+    "new": "候補が 111 個以上ある",
+    "expects": [
+      "The_table_of_user_actions_states_how_many_candidates_are_tried"
+    ]
+  },
+  {
+    "name": "table of user actions states a number of candidates tried in row C6 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "| 10 個までを試す",
+    "new": "| 9 個までを試す",
+    "expects": [
+      "The_table_of_user_actions_states_how_many_candidates_are_tried"
+    ]
+  },
+  {
+    "name": "table of user actions states a time limit in row G4 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "照合が 100 ミリ秒を超える",
+    "new": "照合が 200 ミリ秒を超える",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_subject_regex_may_run"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row C12 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "ペアにしないので、ZIP は待機中のままになり、24 時間",
+    "new": "ペアにしないので、ZIP は待機中のままになり、23 時間",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row C13 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "あとから届いた ZIP は待機中のままになり、24 時間",
+    "new": "あとから届いた ZIP は待機中のままになり、23 時間",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row C20 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "記録し直した時点から 24 時間",
+    "new": "記録し直した時点から 23 時間",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
   }
 ]
