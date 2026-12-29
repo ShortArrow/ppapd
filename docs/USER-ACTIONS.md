@@ -65,7 +65,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | C5 | ZIP が待機中である | 待機中の ZIP を開ける候補を含まないパスワードのメールを開く | ZIP のメールが解凍失敗になり、配送先に何も残らない。あとで正しいパスワードを含むパスワードのメールを開くと、待機中の ZIP が配送される | F-3.5、F-4.8 | `When_every_candidate_fails_the_zip_waits_for_a_new_password_mail_and_leaves_nothing_behind`、`A_zip_whose_passwords_all_failed_is_offered_again_to_a_new_password_mail` | 合う |
 | C6 | 候補が 11 個以上ある | パスワードのメールを開く | 10 個までを試す | F-3.5 | `The_tenth_candidate_is_still_tried`、`Candidates_past_the_tenth_are_not_tried_and_only_their_number_is_logged` | 合う |
 | C7 | ZIP が待機中に、利用者がダウンロードフォルダーの ZIP を消した、または別のファイルで置き換えた | パスワードのメールを開く | ZIP は解凍されず、ZIP のメールが不一致になる | F-3.4 | `A_zip_removed_while_it_waited_shows_mismatch`、`A_zip_changed_while_it_waited_is_not_extracted_and_shows_mismatch` | 合う |
-| C8 | ZIP のメールが不一致になっている | ZIP のメールを開き直して ZIP を保存し直し、パスワードのメールも開き直す | 配送される | 推測 | `Recording_a_waiting_zip_again_keeps_one_record_of_it`（記録が 1 件のままであることだけ） | 合う（読んだだけ） |
+| C8 | ZIP のメールが不一致になっている | ZIP のメールを開き直して ZIP を保存し直し、パスワードのメールも開き直す | 配送される | 推測 | なし | 合う（読んだだけ） |
 | C9 | ZIP のメールとパスワードのメールの受信日時が 24 時間より離れている | 両方を開く | ペアにならない | F-3.1 | `A_password_mail_received_more_than_24_hours_after_the_zip_mail_does_not_pair` | 合う |
 | C10 | 2 通の受信日時の差は 24 時間以内で、利用者が開くのは受信の何日もあとである | 両方を続けて開く | ペアになり、配送される | F-3.2 | `A_zip_mail_and_its_password_mail_both_opened_days_after_they_arrived_still_pair` | 合う |
 | C11 | ZIP のメールとパスワードのメールは、送信者が同じ組織の別の人で、会話も異なる。2 通の受信日時の差は 1 時間以内である | 両方を開く | ペアになり、配送される | F-3.1 | `The_same_organization_alone_pairs_only_within_one_hour`（ペアの相手に選ばれることだけ） | 合う |
@@ -77,8 +77,8 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | C17 | ZIP が待機中に、利用者が `rules.yaml` の `download_dir` を変えた | パスワードのメールを開く | 元の場所にある ZIP が解凍されるか、解凍できない理由が正しく示される | 推測 | なし | 違う（読んだだけ）。ZIP は変わっていないのに不一致になり、そのあとは試されない |
 | C18 | パスワードのメールの候補で ZIP を配送してある | そのパスワードのメールを開き直す | 待機中にならない | F-3.7 | `Reopening_a_password_mail_whose_zip_came_first_and_was_delivered_leaves_its_state_as_it_was` | 合う |
 | C19 | 保存してあるパスワード候補を Windows が復号できない（Windows のパスワードを管理者が作り直したあとなど） | ZIP のメールを開く | 候補が使えないことを知らされる | 推測 | `Candidates_dpapi_cannot_open_are_skipped_and_states_are_read_without_decrypting` | 違う（読んだだけ）。その候補を黙って飛ばす。パスワードのメールは、記録が消えるまで待機中と表示される |
-| C20 | メールに添付された ZIP は 1 つで、その ZIP は解凍失敗か不一致になっていて、待機中のパスワード候補はない | ZIP のメールを開き直し、同じ ZIP がもう一度届く | ZIP のメールが待機中に戻り、デーモンが ZIP を記録し直した時点から 24 時間を数え直す | 推測 | `Recording_a_waiting_zip_again_keeps_one_record_of_it`（記録が 1 件のままであることだけ） | 合う（読んだだけ） |
-| C21 | パスワードのメールとペアになる条件（F-3.1）を満たす ZIP はあるが、すべて不一致になっている | パスワードのメールを開く | 不一致の ZIP にはパスワード候補を試さず、パスワードのメールが待機中になる | F-3.4、待機中になることは推測 | `A_zip_in_mismatch_is_not_offered_again`（不一致の ZIP がペアの相手に選ばれないことだけ） | 合う（読んだだけ） |
+| C20 | メールに添付された ZIP は 1 つで、その ZIP は解凍失敗か不一致になっていて、待機中のパスワード候補はない | ZIP のメールを開き直し、同じ ZIP がもう一度届く | ZIP のメールが待機中に戻り、デーモンが ZIP を記録し直した時点から 24 時間を数え直す | 推測 | なし | 合う（読んだだけ） |
+| C21 | パスワードのメールとペアになる条件（F-3.1）を満たす ZIP はあるが、すべて不一致になっている | パスワードのメールを開く | 不一致の ZIP にはパスワード候補を試さず、パスワードのメールが待機中になる | 推測 | なし | 合う（読んだだけ） |
 
 ## ブロックした ZIP
 
