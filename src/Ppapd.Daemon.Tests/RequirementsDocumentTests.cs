@@ -36,7 +36,7 @@ public class RequirementsDocumentTests
         var row = RowOf("F-3.5");
 
         Assert.Contains($"ZIP 1 つにつき候補を {most} 個まで試す。", row);
-        Assert.Contains($"{most + 1} 個目からは試さず、", row);
+        Assert.Contains($"受け取った順に試す。{most + 1} 個目からは試さず、", row);
         Assert.Contains($"1 通のメールにつき {most} 個までとする。", row);
     }
 

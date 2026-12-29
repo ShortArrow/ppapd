@@ -739,5 +739,15 @@
     "expects": [
       "The_requirements_document_states_how_long_a_subject_regex_may_run"
     ]
+  },
+  {
+    "name": "requirements document states a first candidate left out that only ends as the code has it",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "11 個目からは試さず、",
+    "new": "111 個目からは試さず、",
+    "expects": [
+      "The_requirements_document_states_how_many_candidates_are_tried_and_kept_in_f_3_5"
+    ]
   }
 ]
