@@ -609,5 +609,135 @@
     "expects": [
       "Every_test_a_row_names_without_the_mark_exists"
     ]
+  },
+  {
+    "name": "pairing range of a conversation or a sender moved away from the requirements document",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingWindow.cs",
+    "old": "SameConversationOrSender = TimeSpan.FromHours(24)",
+    "new": "SameConversationOrSender = TimeSpan.FromHours(23)",
+    "expects": [
+      "The_requirements_document_states_how_recent_a_pair_must_be_in_f_3_1"
+    ]
+  },
+  {
+    "name": "pairing range of an organization moved away from the requirements document",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingWindow.cs",
+    "old": "SameOrganization = TimeSpan.FromHours(1)",
+    "new": "SameOrganization = TimeSpan.FromHours(2)",
+    "expects": [
+      "The_requirements_document_states_how_recent_a_pair_must_be_in_f_3_1"
+    ]
+  },
+  {
+    "name": "requirements document states a pairing range of a conversation or a sender the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "(1) と (2) では 24 時間以内、",
+    "new": "(1) と (2) では 23 時間以内、",
+    "expects": [
+      "The_requirements_document_states_how_recent_a_pair_must_be_in_f_3_1"
+    ]
+  },
+  {
+    "name": "requirements document states a pairing range of an organization the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "(3) では 1 時間以内である",
+    "new": "(3) では 2 時間以内である",
+    "expects": [
+      "The_requirements_document_states_how_recent_a_pair_must_be_in_f_3_1"
+    ]
+  },
+  {
+    "name": "time a waiting record is kept moved away from the requirements document",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingWindow.cs",
+    "old": "KeepWaiting = TimeSpan.FromHours(24)",
+    "new": "KeepWaiting = TimeSpan.FromHours(23)",
+    "expects": [
+      "The_requirements_document_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "requirements document states a time a waiting zip is kept the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "デーモンが記録してから 24 時間（既定値）たったら消す",
+    "new": "デーモンが記録してから 23 時間（既定値）たったら消す",
+    "expects": [
+      "The_requirements_document_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "requirements document states a time waiting candidates are kept the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "デーモンが記録してから 24 時間（既定値）たったときも消す",
+    "new": "デーモンが記録してから 23 時間（既定値）たったときも消す",
+    "expects": [
+      "The_requirements_document_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "number of candidates moved away from the requirements document",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PasswordCandidates.cs",
+    "old": "MaxTried = 10;",
+    "new": "MaxTried = 9;",
+    "expects": [
+      "The_requirements_document_states_how_many_candidates_are_tried_and_kept_in_f_3_5"
+    ]
+  },
+  {
+    "name": "requirements document states a number of candidates tried the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "ZIP 1 つにつき候補を 10 個まで試す。",
+    "new": "ZIP 1 つにつき候補を 9 個まで試す。",
+    "expects": [
+      "The_requirements_document_states_how_many_candidates_are_tried_and_kept_in_f_3_5"
+    ]
+  },
+  {
+    "name": "requirements document states a first candidate left out the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "11 個目からは試さず、",
+    "new": "12 個目からは試さず、",
+    "expects": [
+      "The_requirements_document_states_how_many_candidates_are_tried_and_kept_in_f_3_5"
+    ]
+  },
+  {
+    "name": "requirements document states a number of candidates kept the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "1 通のメールにつき 10 個までとする。",
+    "new": "1 通のメールにつき 9 個までとする。",
+    "expects": [
+      "The_requirements_document_states_how_many_candidates_are_tried_and_kept_in_f_3_5"
+    ]
+  },
+  {
+    "name": "time limit of a subject regex moved away from the requirements document",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DeliveryFolder.cs",
+    "old": "MatchTimeout = TimeSpan.FromMilliseconds(100)",
+    "new": "MatchTimeout = TimeSpan.FromMilliseconds(200)",
+    "expects": [
+      "The_requirements_document_states_how_long_a_subject_regex_may_run"
+    ]
+  },
+  {
+    "name": "requirements document states a time limit of a subject regex the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "照合に規則 1 つあたり 100 ミリ秒の",
+    "new": "照合に規則 1 つあたり 200 ミリ秒の",
+    "expects": [
+      "The_requirements_document_states_how_long_a_subject_regex_may_run"
+    ]
   }
 ]
