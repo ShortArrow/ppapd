@@ -477,6 +477,23 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_a_zip_replaced_while_it_waited_when_the_zip_is_saved_again_under_another_name_and_the_password_mail_reopened_then_the_zip_is_delivered()
+    {
+        var path = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        File.AppendAllText(path, "replaced");
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        Assert.Equal(DeliveryState.Mismatch, Status("<m1@example.co.jp>"));
+
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZipAs("ppap-zipcrypto-utf8 (1).zip"))));
+        var reopened = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)reopened["state"]!);
+        Assert.True(File.Exists(Path.Combine(DeliveryFolder.FullName, "仕様書.txt")));
+        Assert.Equal(DeliveryState.Delivered, Status("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void Given_a_zip_in_mismatch_when_the_same_zip_arrives_again_then_its_mail_waits_again_and_its_24_hours_count_from_then()
     {
         GivenTheZipMailInMismatch();
@@ -495,7 +512,7 @@ public sealed class MessageHandlerTests : IDisposable
         Assert.Equal(DeliveryState.ExtractFailed, Status("<m1@example.co.jp>"));
         now = now.AddHours(20);
 
-        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZipAs("ppap-zipcrypto-utf8 (1).zip"))));
 
         ThenTheZipMailWaitsFor24HoursFromNow(reply);
     }
@@ -823,6 +840,14 @@ public sealed class MessageHandlerTests : IDisposable
     private string SaveEncryptedZip(string sample = "ppap-zipcrypto-utf8.zip")
     {
         var path = Path.Combine(downloads.FullName, sample);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", sample), path, overwrite: true);
+        return path;
+    }
+
+    /// <summary>The sample saved under <paramref name="name"/>, as a browser does when the first name is taken.</summary>
+    private string SaveEncryptedZipAs(string name, string sample = "ppap-zipcrypto-utf8.zip")
+    {
+        var path = Path.Combine(downloads.FullName, name);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", sample), path, overwrite: true);
         return path;
     }
