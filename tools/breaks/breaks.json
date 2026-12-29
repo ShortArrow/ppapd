@@ -953,5 +953,35 @@
     "expects": [
       "The_table_of_user_actions_states_how_long_a_subject_regex_may_run"
     ]
+  },
+  {
+    "name": "table of user actions states a keep time in row C12 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "ペアにしないので、ZIP は待機中のままになり、24 時間",
+    "new": "ペアにしないので、ZIP は待機中のままになり、23 時間",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row C13 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "あとから届いた ZIP は待機中のままになり、24 時間",
+    "new": "あとから届いた ZIP は待機中のままになり、23 時間",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
+  },
+  {
+    "name": "table of user actions states a keep time in row C20 the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/USER-ACTIONS.md",
+    "old": "記録し直した時点から 24 時間",
+    "new": "記録し直した時点から 23 時間",
+    "expects": [
+      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
+    ]
   }
 ]

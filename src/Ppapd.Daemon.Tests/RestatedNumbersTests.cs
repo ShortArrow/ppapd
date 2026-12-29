@@ -38,6 +38,9 @@ public class RestatedNumbersTests
         Assert.Contains($"| デーモンが記録してから {Kept} 時間たつ |", ActionRow("J2"));
         Assert.Contains($"ブラウザを閉じ、{Kept} 時間より長く開かない | デーモンが記録してから {Kept} 時間たったら", ActionRow("J3"));
         Assert.Contains($"| 待機の記録が {Kept} 時間で消えた |", ActionRow("J4"));
+        Assert.Contains($"ペアにしないので、ZIP は待機中のままになり、{Kept} 時間たつと記録が消える |", ActionRow("C12"));
+        Assert.Contains($"あとから届いた ZIP は待機中のままになり、{Kept} 時間たつと記録が消える |", ActionRow("C13"));
+        Assert.Contains($"記録し直した時点から {Kept} 時間を数え直す |", ActionRow("C20"));
     }
 
     [Fact]
