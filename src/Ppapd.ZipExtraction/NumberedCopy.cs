@@ -5,8 +5,9 @@ public static class NumberedCopy
 {
     /// <summary>
     /// Copies <paramref name="source"/> to <paramref name="target"/>, or, when that name is taken, to the first free of
-    /// <c>name_1.ext</c>, <c>name_2.ext</c>, and so on in the same folder. When a file under one of those names, before or
-    /// after the free one, is the same as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing.
+    /// <c>name_1.ext</c>, <c>name_2.ext</c>, and so on in the same folder. When a file under one of those names is the same
+    /// as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing: every one before the free name, and after it
+    /// those numbered up to <see cref="HighestNumberComparedPastAFreeName"/> that can be read at once.
     /// </summary>
     /// <param name="isSame">Whether a file already in the folder holds what <paramref name="source"/> holds.</param>
     /// <param name="patience">How long a file another writer still holds is waited for; <see cref="PatienceWithAWriter"/> when left out.</param>
@@ -34,7 +35,7 @@ public static class NumberedCopy
                 }
                 continue;
             }
-            if (NumberedAfter(target, number).FirstOrDefault(later => OnceWritten(later, patience ?? PatienceWithAWriter).Exists && isSame(later)) is { } same)
+            if (NumberedAfter(target, number).FirstOrDefault(later => SameIfReadable(isSame, later)) is { } same)
             {
                 return new CopyOutcome(same, Copied: false);
             }
@@ -50,7 +51,26 @@ public static class NumberedCopy
         }
     }
 
-    /// <summary>The files in the folder of <paramref name="target"/> that carry its name with a number above <paramref name="number"/>.</summary>
+    /// <summary>The highest number a file may carry to be compared once a free name is found (F-6.3).</summary>
+    public const int HighestNumberComparedPastAFreeName = 99;
+
+    /// <summary>Whether <paramref name="file"/> is the same by <paramref name="isSame"/>; a file that cannot be read counts as different.</summary>
+    private static bool SameIfReadable(Func<FileInfo, bool> isSame, FileInfo file)
+    {
+        try
+        {
+            return isSame(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The files in the folder of <paramref name="target"/> that carry its name with a number above <paramref name="number"/>,
+    /// written as this class writes it and no higher than <see cref="HighestNumberComparedPastAFreeName"/>.
+    /// </summary>
     private static IEnumerable<FileInfo> NumberedAfter(FileInfo target, int number)
     {
         var stem = Path.GetFileNameWithoutExtension(target.Name) + "_";
@@ -60,7 +80,7 @@ public static class NumberedCopy
                     && file.Name.StartsWith(stem, StringComparison.OrdinalIgnoreCase)
                     && int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)
                     && Path.GetFileNameWithoutExtension(file.Name)[stem.Length..] == itsNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    && itsNumber > number)
+                    && itsNumber > number && itsNumber <= HighestNumberComparedPastAFreeName)
                 .OrderBy(file => file.Name.Length).ThenBy(file => file.Name, StringComparer.Ordinal)
             : [];
     }
@@ -99,8 +119,14 @@ public static class NumberedCopy
     }
 
     /// <summary>Whether <paramref name="file"/> and <paramref name="other"/> hold the same bytes, by their SHA-256 (F-6.3).</summary>
-    public static bool SameContent(FileInfo file, FileInfo other) =>
-        file.Length == other.Length && Sha256Of(file).SequenceEqual(Sha256Of(other));
+    public static bool SameContent(FileInfo file, FileInfo other) => SameContentAs(file)(other);
+
+    /// <summary>Tells whether a file holds the same bytes as <paramref name="file"/>, reading <paramref name="file"/> at most once however many it is asked about.</summary>
+    public static Func<FileInfo, bool> SameContentAs(FileInfo file)
+    {
+        var itsHash = new Lazy<byte[]>(() => Sha256Of(file));
+        return other => file.Length == other.Length && itsHash.Value.SequenceEqual(Sha256Of(other));
+    }
 
     /// <summary>The SHA-256 of what <paramref name="file"/> holds.</summary>
     public static byte[] Sha256Of(FileInfo file)

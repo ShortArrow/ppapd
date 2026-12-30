@@ -40,7 +40,7 @@ public static class ZipDelivery
         List<CopyOutcome> outcomes;
         try
         {
-            outcomes = CopyInto([(folder.Directory, NumberedCopy.SameContent), (folder.Repacked, SameRepack)], destination);
+            outcomes = CopyInto([(folder.Directory, NumberedCopy.SameContentAs), (folder.Repacked, repacked => existing => SameRepack(repacked, existing))], destination);
         }
         catch (Exception e)
         {
@@ -93,19 +93,19 @@ public static class ZipDelivery
     /// </summary>
     /// <returns>Where each file was copied, or the same file found in its place.</returns>
     /// <exception cref="Exception">A copy failed; what this call made under <paramref name="destination"/> has been removed.</exception>
-    private static List<CopyOutcome> CopyInto(IEnumerable<(DirectoryInfo Folder, Func<FileInfo, FileInfo, bool> Same)> folders, DirectoryInfo destination)
+    private static List<CopyOutcome> CopyInto(IEnumerable<(DirectoryInfo Folder, Func<FileInfo, Func<FileInfo, bool>> SameAs)> folders, DirectoryInfo destination)
     {
         var copied = new List<FileSystemInfo>();
         var outcomes = new List<CopyOutcome>();
         try
         {
-            foreach (var (folder, same) in folders)
+            foreach (var (folder, sameAs) in folders)
             {
                 foreach (var file in folder.EnumerateFiles("*", SearchOption.AllDirectories))
                 {
                     var target = new FileInfo(Path.Combine(destination.FullName, Path.GetRelativePath(folder.FullName, file.FullName)));
                     ZipExtractor.CreateMissingFolders(target.Directory!, copied);
-                    var outcome = NumberedCopy.To(file, target, existing => same(file, existing));
+                    var outcome = NumberedCopy.To(file, target, sameAs(file));
                     if (outcome.Copied)
                     {
                         copied.Add(outcome.File);

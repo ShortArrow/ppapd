@@ -115,21 +115,40 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     [Fact]
-    public async Task Given_the_name_is_free_and_another_writer_removes_a_numbered_file_it_held_when_the_file_is_placed_then_it_is_copied()
+    public async Task Given_the_name_is_free_and_another_program_holds_a_numbered_file_of_the_same_length_when_the_file_is_placed_then_it_is_copied_without_waiting()
     {
         var source = Source("図面.txt", "平面図\n");
-        var held = new FileStream(Path.Combine(folder.FullName, "図面_1.txt"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
-        var otherWriter = Task.Run(async () =>
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(300));
-            held.Dispose();
-        });
+        File.Copy(source.FullName, Path.Combine(folder.FullName, "図面_1.txt"));
+        using var held = new FileStream(Path.Combine(folder.FullName, "図面_1.txt"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), existing => NumberedCopy.SameContent(source, existing));
-        await otherWriter;
+        var outcome = await Task.Run(() => NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source)))
+            .WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.True(outcome.Copied);
-        Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_a_file_numbered_above_the_highest_compared_holds_the_same_content_when_the_file_is_placed_then_it_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, $"図面_{NumberedCopy.HighestNumberComparedPastAFreeName + 1}.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_the_file_with_the_highest_number_compared_holds_the_same_content_when_the_file_is_placed_then_nothing_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, $"図面_{NumberedCopy.HighestNumberComparedPastAFreeName}.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.False(outcome.Copied);
     }
 
     [Fact]

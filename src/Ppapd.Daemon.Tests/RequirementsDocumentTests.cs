@@ -26,6 +26,16 @@ public class RequirementsDocumentTests
         Assert.Contains($"読めるようになるまで最大 {seconds} 秒（既定値）待ってから中身を比べる。", row);
     }
 
+    [Fact]
+    public void The_requirements_document_states_up_to_which_number_files_past_a_free_name_are_compared_in_f_6_3()
+    {
+        var highest = FormattableString.Invariant($"{Ppapd.ZipExtraction.NumberedCopy.HighestNumberComparedPastAFreeName}");
+
+        var row = RowOf("F-6.3");
+
+        Assert.Contains($"番号が {highest} 以下のものだけを比べる。", row);
+    }
+
     [Theory]
     [InlineData("F-3.2")]
     [InlineData("F-3.6")]
