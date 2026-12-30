@@ -1095,5 +1095,15 @@
     "expects": [
       "Given_the_name_is_free_and_a_file_numbered_with_a_leading_zero_holds_the_same_content_when_the_file_is_placed_then_it_is_copied"
     ]
+  },
+  {
+    "name": "same content under a later number not looked for when a mail brings the file",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "&& itsNumber > number)",
+    "new": "&& itsNumber < number)",
+    "expects": [
+      "Given_only_a_numbered_file_holds_the_same_content_when_another_mail_brings_the_file_then_the_folder_gains_nothing_and_the_mail_is_delivered"
+    ]
   }
 ]
