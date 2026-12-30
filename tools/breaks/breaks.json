@@ -1055,5 +1055,25 @@
     "expects": [
       "Given_another_writer_has_made_the_file_and_then_removes_it_when_the_same_file_is_placed_then_it_takes_the_name_without_a_number"
     ]
+  },
+  {
+    "name": "same content under a later number not looked for",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "&& itsNumber > number)",
+    "new": "&& itsNumber < number)",
+    "expects": [
+      "Given_the_name_is_free_and_a_numbered_file_holds_the_same_content_when_the_file_is_placed_then_nothing_is_copied"
+    ]
+  },
+  {
+    "name": "any name beginning alike counted as a numbered file",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "&& int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)\n                    && itsNumber > number)",
+    "new": ")",
+    "expects": [
+      "Given_the_name_is_free_and_files_with_other_names_hold_the_same_content_when_the_file_is_placed_then_it_is_copied"
+    ]
   }
 ]

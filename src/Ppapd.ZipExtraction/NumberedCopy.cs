@@ -34,6 +34,10 @@ public static class NumberedCopy
                 }
                 continue;
             }
+            if (NumberedAfter(target, number).FirstOrDefault(later => isSame(OnceWritten(later, patience ?? PatienceWithAWriter))) is { } same)
+            {
+                return new CopyOutcome(same, Copied: false);
+            }
             try
             {
                 return new CopyOutcome(source.CopyTo(candidate.FullName, overwrite: false), Copied: true);
@@ -44,6 +48,20 @@ public static class NumberedCopy
                 number--;
             }
         }
+    }
+
+    /// <summary>The files in the folder of <paramref name="target"/> that carry its name with a number above <paramref name="number"/>.</summary>
+    private static IEnumerable<FileInfo> NumberedAfter(FileInfo target, int number)
+    {
+        var stem = Path.GetFileNameWithoutExtension(target.Name) + "_";
+        return target.Directory!.Exists
+            ? target.Directory.EnumerateFiles(stem + "*" + target.Extension)
+                .Where(file => file.Extension.Equals(target.Extension, StringComparison.OrdinalIgnoreCase)
+                    && file.Name.StartsWith(stem, StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)
+                    && itsNumber > number)
+                .OrderBy(file => file.Name.Length).ThenBy(file => file.Name, StringComparer.Ordinal)
+            : [];
     }
 
     /// <summary>How long a file another writer still holds is waited for before it is compared as it stands (F-6.3).</summary>
