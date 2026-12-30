@@ -52,6 +52,21 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
     }
 
+    [Fact]
+    public async Task Given_another_writer_holds_the_file_longer_than_the_wait_when_the_same_file_is_placed_then_it_is_compared_as_it_stands()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        var target = new FileInfo(Path.Combine(folder.FullName, "図面.txt"));
+        using var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+        var outcome = await Task.Run(() => NumberedCopy.To(
+            source, target, existing => NumberedCopy.SameContent(source, existing), patience: TimeSpan.FromMilliseconds(200)))
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面_1.txt", outcome.File.Name);
+    }
+
     private FileInfo Source(string name, string content)
     {
         var path = Path.Combine(sources.FullName, name);

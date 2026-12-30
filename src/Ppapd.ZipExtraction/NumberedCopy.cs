@@ -9,8 +9,9 @@ public static class NumberedCopy
     /// as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing.
     /// </summary>
     /// <param name="isSame">Whether a file already in the folder holds what <paramref name="source"/> holds.</param>
+    /// <param name="patience">How long a file another writer still holds is waited for; <see cref="PatienceWithAWriter"/> when left out.</param>
     /// <returns>The file written, or the one found the same, told apart by <see cref="CopyOutcome.Copied"/>.</returns>
-    public static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame)
+    public static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame, TimeSpan? patience = null)
     {
         for (var number = 0; ; number++)
         {
@@ -19,7 +20,7 @@ public static class NumberedCopy
                 $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
             if (Path.Exists(candidate.FullName))
             {
-                if (candidate.Exists && isSame(OnceWritten(candidate)))
+                if (candidate.Exists && isSame(OnceWritten(candidate, patience ?? PatienceWithAWriter)))
                 {
                     return new CopyOutcome(candidate, Copied: false);
                 }
@@ -37,14 +38,14 @@ public static class NumberedCopy
         }
     }
 
-    /// <summary>How long a file another writer still holds is waited for before it is compared as it stands.</summary>
+    /// <summary>How long a file another writer still holds is waited for before it is compared as it stands (F-6.3).</summary>
     public static readonly TimeSpan PatienceWithAWriter = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// <paramref name="file"/> as it is once no other writer holds it, waiting at most <see cref="PatienceWithAWriter"/>:
+    /// <paramref name="file"/> as it is once no other writer holds it, waiting at most <paramref name="patience"/>:
     /// a file another daemon has just made shows no content yet, and compared at once would count as a different file (F-6.3).
     /// </summary>
-    private static FileInfo OnceWritten(FileInfo file)
+    private static FileInfo OnceWritten(FileInfo file, TimeSpan patience)
     {
         const int sharingViolation = unchecked((int)0x80070020);
         var waited = System.Diagnostics.Stopwatch.StartNew();
@@ -57,7 +58,7 @@ public static class NumberedCopy
                 }
                 break;
             }
-            catch (IOException e) when (e.HResult == sharingViolation && waited.Elapsed < PatienceWithAWriter)
+            catch (IOException e) when (e.HResult == sharingViolation && waited.Elapsed < patience)
             {
                 Thread.Sleep(TimeSpan.FromMilliseconds(100));
             }
