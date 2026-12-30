@@ -5,8 +5,8 @@ public static class NumberedCopy
 {
     /// <summary>
     /// Copies <paramref name="source"/> to <paramref name="target"/>, or, when that name is taken, to the first free of
-    /// <c>name_1.ext</c>, <c>name_2.ext</c>, and so on in the same folder. When one of the files met on the way is the same
-    /// as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing.
+    /// <c>name_1.ext</c>, <c>name_2.ext</c>, and so on in the same folder. When a file under one of those names, before or
+    /// after the free one, is the same as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing.
     /// </summary>
     /// <param name="isSame">Whether a file already in the folder holds what <paramref name="source"/> holds.</param>
     /// <param name="patience">How long a file another writer still holds is waited for; <see cref="PatienceWithAWriter"/> when left out.</param>
@@ -34,7 +34,7 @@ public static class NumberedCopy
                 }
                 continue;
             }
-            if (NumberedAfter(target, number).FirstOrDefault(later => isSame(OnceWritten(later, patience ?? PatienceWithAWriter))) is { } same)
+            if (NumberedAfter(target, number).FirstOrDefault(later => OnceWritten(later, patience ?? PatienceWithAWriter).Exists && isSame(later)) is { } same)
             {
                 return new CopyOutcome(same, Copied: false);
             }
@@ -59,6 +59,7 @@ public static class NumberedCopy
                 .Where(file => file.Extension.Equals(target.Extension, StringComparison.OrdinalIgnoreCase)
                     && file.Name.StartsWith(stem, StringComparison.OrdinalIgnoreCase)
                     && int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)
+                    && Path.GetFileNameWithoutExtension(file.Name)[stem.Length..] == itsNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     && itsNumber > number)
                 .OrderBy(file => file.Name.Length).ThenBy(file => file.Name, StringComparer.Ordinal)
             : [];

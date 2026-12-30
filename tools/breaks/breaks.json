@@ -1070,10 +1070,30 @@
     "name": "any name beginning alike counted as a numbered file",
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
-    "old": "&& int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)\n                    && itsNumber > number)",
+    "old": "&& int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)\n                    && Path.GetFileNameWithoutExtension(file.Name)[stem.Length..] == itsNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)\n                    && itsNumber > number)",
     "new": ")",
     "expects": [
       "Given_the_name_is_free_and_files_with_other_names_hold_the_same_content_when_the_file_is_placed_then_it_is_copied"
+    ]
+  },
+  {
+    "name": "numbered file removed while waited for is compared all the same",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "OnceWritten(later, patience ?? PatienceWithAWriter).Exists && isSame(later)",
+    "new": "isSame(OnceWritten(later, patience ?? PatienceWithAWriter))",
+    "expects": [
+      "Given_the_name_is_free_and_another_writer_removes_a_numbered_file_it_held_when_the_file_is_placed_then_it_is_copied"
+    ]
+  },
+  {
+    "name": "number written with a leading zero counted as a numbered file",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "[stem.Length..] == itsNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)",
+    "new": "[stem.Length..] != string.Empty",
+    "expects": [
+      "Given_the_name_is_free_and_a_file_numbered_with_a_leading_zero_holds_the_same_content_when_the_file_is_placed_then_it_is_copied"
     ]
   }
 ]

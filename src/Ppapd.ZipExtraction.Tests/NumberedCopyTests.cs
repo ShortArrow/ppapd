@@ -114,6 +114,36 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal("図面.txt", outcome.File.Name);
     }
 
+    [Fact]
+    public async Task Given_the_name_is_free_and_another_writer_removes_a_numbered_file_it_held_when_the_file_is_placed_then_it_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        var held = new FileStream(Path.Combine(folder.FullName, "図面_1.txt"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+        var otherWriter = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            held.Dispose();
+        });
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), existing => NumberedCopy.SameContent(source, existing));
+        await otherWriter;
+
+        Assert.True(outcome.Copied);
+        Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_a_file_numbered_with_a_leading_zero_holds_the_same_content_when_the_file_is_placed_then_it_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面_01.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), existing => NumberedCopy.SameContent(source, existing));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
     private FileInfo Source(string name, string content)
     {
         var path = Path.Combine(sources.FullName, name);
