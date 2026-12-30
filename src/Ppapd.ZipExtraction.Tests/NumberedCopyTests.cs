@@ -67,6 +67,25 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal("図面_1.txt", outcome.File.Name);
     }
 
+    [Fact]
+    public async Task Given_another_writer_has_made_the_file_and_then_removes_it_when_the_same_file_is_placed_then_it_takes_the_name_without_a_number()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        var target = new FileInfo(Path.Combine(folder.FullName, "図面.txt"));
+        var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+        var otherWriter = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            held.Dispose();
+        });
+
+        var outcome = NumberedCopy.To(source, target, existing => NumberedCopy.SameContent(source, existing));
+        await otherWriter;
+
+        Assert.True(outcome.Copied);
+        Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
+    }
+
     private FileInfo Source(string name, string content)
     {
         var path = Path.Combine(sources.FullName, name);

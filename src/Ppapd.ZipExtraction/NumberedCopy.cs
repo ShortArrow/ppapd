@@ -20,9 +20,17 @@ public static class NumberedCopy
                 $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
             if (Path.Exists(candidate.FullName))
             {
-                if (candidate.Exists && isSame(OnceWritten(candidate, patience ?? PatienceWithAWriter)))
+                if (candidate.Exists)
                 {
-                    return new CopyOutcome(candidate, Copied: false);
+                    if (!OnceWritten(candidate, patience ?? PatienceWithAWriter).Exists)
+                    {
+                        // Its writer removed it while it was waited for; look at this name again.
+                        number--;
+                    }
+                    else if (isSame(candidate))
+                    {
+                        return new CopyOutcome(candidate, Copied: false);
+                    }
                 }
                 continue;
             }
@@ -53,7 +61,7 @@ public static class NumberedCopy
         {
             try
             {
-                using (file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (file.OpenRead())
                 {
                 }
                 break;
