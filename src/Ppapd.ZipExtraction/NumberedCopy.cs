@@ -9,19 +9,28 @@ public static class NumberedCopy
     /// as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing.
     /// </summary>
     /// <param name="isSame">Whether a file already in the folder holds what <paramref name="source"/> holds.</param>
+    /// <param name="patience">How long a file another writer still holds is waited for; <see cref="PatienceWithAWriter"/> when left out.</param>
     /// <returns>The file written, or the one found the same, told apart by <see cref="CopyOutcome.Copied"/>.</returns>
-    public static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame)
+    public static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame, TimeSpan? patience = null)
     {
         for (var number = 0; ; number++)
         {
-            var candidate = number == 0 ? target : new FileInfo(Path.Combine(
+            var candidate = new FileInfo(number == 0 ? target.FullName : Path.Combine(
                 target.DirectoryName!,
                 $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
             if (Path.Exists(candidate.FullName))
             {
-                if (candidate.Exists && isSame(candidate))
+                if (candidate.Exists)
                 {
-                    return new CopyOutcome(candidate, Copied: false);
+                    if (!OnceWritten(candidate, patience ?? PatienceWithAWriter).Exists)
+                    {
+                        // Its writer removed it while it was waited for; look at this name again.
+                        number--;
+                    }
+                    else if (isSame(candidate))
+                    {
+                        return new CopyOutcome(candidate, Copied: false);
+                    }
                 }
                 continue;
             }
@@ -35,6 +44,39 @@ public static class NumberedCopy
                 number--;
             }
         }
+    }
+
+    /// <summary>How long a file another writer still holds is waited for before it is compared as it stands (F-6.3).</summary>
+    public static readonly TimeSpan PatienceWithAWriter = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// <paramref name="file"/> as it is once no other writer holds it, waiting at most <paramref name="patience"/>:
+    /// a file another daemon has just made shows no content yet, and compared at once would count as a different file (F-6.3).
+    /// </summary>
+    private static FileInfo OnceWritten(FileInfo file, TimeSpan patience)
+    {
+        const int sharingViolation = unchecked((int)0x80070020);
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                using (file.OpenRead())
+                {
+                }
+                break;
+            }
+            catch (IOException e) when (e.HResult == sharingViolation && waited.Elapsed < patience)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(100));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                break;
+            }
+        }
+        file.Refresh();
+        return file;
     }
 
     /// <summary>Whether <paramref name="file"/> and <paramref name="other"/> hold the same bytes, by their SHA-256 (F-6.3).</summary>

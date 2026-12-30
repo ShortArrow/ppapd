@@ -16,6 +16,16 @@ public class RequirementsDocumentTests
         Assert.Contains($"(1) と (2) では {conversationOrSender} 時間以内、(3) では {organization} 時間以内である", row);
     }
 
+    [Fact]
+    public void The_requirements_document_states_how_long_a_file_another_writer_holds_is_waited_for_in_f_6_3()
+    {
+        var seconds = FormattableString.Invariant($"{Ppapd.ZipExtraction.NumberedCopy.PatienceWithAWriter.TotalSeconds}");
+
+        var row = RowOf("F-6.3");
+
+        Assert.Contains($"読めるようになるまで最大 {seconds} 秒（既定値）待ってから中身を比べる。", row);
+    }
+
     [Theory]
     [InlineData("F-3.2")]
     [InlineData("F-3.6")]
