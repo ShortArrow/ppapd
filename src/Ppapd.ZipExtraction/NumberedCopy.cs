@@ -19,7 +19,7 @@ public static class NumberedCopy
                 $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
             if (Path.Exists(candidate.FullName))
             {
-                if (candidate.Exists && isSame(candidate))
+                if (candidate.Exists && isSame(OnceWritten(candidate)))
                 {
                     return new CopyOutcome(candidate, Copied: false);
                 }
@@ -35,6 +35,39 @@ public static class NumberedCopy
                 number--;
             }
         }
+    }
+
+    /// <summary>How long a file another writer still holds is waited for before it is compared as it stands.</summary>
+    public static readonly TimeSpan PatienceWithAWriter = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// <paramref name="file"/> as it is once no other writer holds it, waiting at most <see cref="PatienceWithAWriter"/>:
+    /// a file another daemon has just made shows no content yet, and compared at once would count as a different file (F-6.3).
+    /// </summary>
+    private static FileInfo OnceWritten(FileInfo file)
+    {
+        const int sharingViolation = unchecked((int)0x80070020);
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                using (file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                }
+                break;
+            }
+            catch (IOException e) when (e.HResult == sharingViolation && waited.Elapsed < PatienceWithAWriter)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(100));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                break;
+            }
+        }
+        file.Refresh();
+        return file;
     }
 
     /// <summary>Whether <paramref name="file"/> and <paramref name="other"/> hold the same bytes, by their SHA-256 (F-6.3).</summary>
