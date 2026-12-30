@@ -15,7 +15,7 @@ public static class NumberedCopy
     {
         for (var number = 0; ; number++)
         {
-            var candidate = number == 0 ? target : new FileInfo(Path.Combine(
+            var candidate = new FileInfo(number == 0 ? target.FullName : Path.Combine(
                 target.DirectoryName!,
                 $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
             if (Path.Exists(candidate.FullName))
