@@ -7,7 +7,7 @@ public static class NumberedCopy
     /// Copies <paramref name="source"/> to <paramref name="target"/>, or, when that name is taken, to the first free of
     /// <c>name_1.ext</c>, <c>name_2.ext</c>, and so on in the same folder. When a file under one of those names is the same
     /// as <paramref name="source"/> by <paramref name="isSame"/>, copies nothing: every one before the free name, and after it
-    /// those numbered up to <see cref="HighestNumberComparedPastAFreeName"/> that can be read at once.
+    /// those that follow without a gap, up to number <see cref="HighestNumberComparedPastAFreeName"/>, and can be read at once.
     /// </summary>
     /// <param name="isSame">Whether a file already in the folder holds what <paramref name="source"/> holds.</param>
     /// <param name="patience">How long a file another writer still holds is waited for; <see cref="PatienceWithAWriter"/> when left out.</param>
@@ -16,9 +16,7 @@ public static class NumberedCopy
     {
         for (var number = 0; ; number++)
         {
-            var candidate = new FileInfo(number == 0 ? target.FullName : Path.Combine(
-                target.DirectoryName!,
-                $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
+            var candidate = Numbered(target, number);
             if (Path.Exists(candidate.FullName))
             {
                 if (candidate.Exists)
@@ -35,9 +33,17 @@ public static class NumberedCopy
                 }
                 continue;
             }
-            if (NumberedAfter(target, number).FirstOrDefault(later => SameIfReadable(isSame, later)) is { } same)
+            for (var later = number + 1; later <= HighestNumberComparedPastAFreeName; later++)
             {
-                return new CopyOutcome(same, Copied: false);
+                var next = Numbered(target, later);
+                if (!next.Exists)
+                {
+                    break;
+                }
+                if (SameIfReadable(isSame, next))
+                {
+                    return new CopyOutcome(next, Copied: false);
+                }
             }
             try
             {
@@ -67,23 +73,11 @@ public static class NumberedCopy
         }
     }
 
-    /// <summary>
-    /// The files in the folder of <paramref name="target"/> that carry its name with a number above <paramref name="number"/>,
-    /// written as this class writes it and no higher than <see cref="HighestNumberComparedPastAFreeName"/>.
-    /// </summary>
-    private static IEnumerable<FileInfo> NumberedAfter(FileInfo target, int number)
-    {
-        var stem = Path.GetFileNameWithoutExtension(target.Name) + "_";
-        return target.Directory!.Exists
-            ? target.Directory.EnumerateFiles(stem + "*" + target.Extension)
-                .Where(file => file.Extension.Equals(target.Extension, StringComparison.OrdinalIgnoreCase)
-                    && file.Name.StartsWith(stem, StringComparison.OrdinalIgnoreCase)
-                    && int.TryParse(Path.GetFileNameWithoutExtension(file.Name)[stem.Length..], System.Globalization.NumberStyles.None, null, out var itsNumber)
-                    && Path.GetFileNameWithoutExtension(file.Name)[stem.Length..] == itsNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    && itsNumber > number && itsNumber <= HighestNumberComparedPastAFreeName)
-                .OrderBy(file => file.Name.Length).ThenBy(file => file.Name, StringComparer.Ordinal)
-            : [];
-    }
+    /// <summary><paramref name="target"/> itself for 0, otherwise its name with <paramref name="number"/> before the extension, in the same folder.</summary>
+    private static FileInfo Numbered(FileInfo target, int number) =>
+        new(number == 0 ? target.FullName : Path.Combine(
+            target.DirectoryName!,
+            $"{Path.GetFileNameWithoutExtension(target.Name)}_{number}{target.Extension}"));
 
     /// <summary>How long a file another writer still holds is waited for before it is compared as it stands (F-6.3).</summary>
     public static readonly TimeSpan PatienceWithAWriter = TimeSpan.FromSeconds(30);

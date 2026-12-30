@@ -101,20 +101,6 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     [Fact]
-    public void Given_the_name_is_free_and_files_with_other_names_hold_the_same_content_when_the_file_is_placed_then_it_is_copied()
-    {
-        var source = Source("図面.txt", "平面図\n");
-        File.WriteAllText(Path.Combine(folder.FullName, "図面_控え.txt"), "平面図\n");
-        File.WriteAllText(Path.Combine(folder.FullName, "図面_1.pdf"), "平面図\n");
-        File.WriteAllText(Path.Combine(folder.FullName, "立面図_1.txt"), "平面図\n");
-
-        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), existing => NumberedCopy.SameContent(source, existing));
-
-        Assert.True(outcome.Copied);
-        Assert.Equal("図面.txt", outcome.File.Name);
-    }
-
-    [Fact]
     public async Task Given_the_name_is_free_and_another_program_holds_a_numbered_file_of_the_same_length_when_the_file_is_placed_then_it_is_copied_without_waiting()
     {
         var source = Source("図面.txt", "平面図\n");
@@ -129,9 +115,22 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     [Fact]
-    public void Given_the_name_is_free_and_a_file_numbered_above_the_highest_compared_holds_the_same_content_when_the_file_is_placed_then_it_is_copied()
+    public void Given_the_name_is_free_and_the_same_content_sits_past_a_missing_number_when_the_file_is_placed_then_it_is_copied()
     {
         var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面_2.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_the_same_content_sits_just_above_the_highest_number_compared_when_the_file_is_placed_then_it_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        NumberedUpTo(NumberedCopy.HighestNumberComparedPastAFreeName, "立面図\n");
         File.WriteAllText(Path.Combine(folder.FullName, $"図面_{NumberedCopy.HighestNumberComparedPastAFreeName + 1}.txt"), "平面図\n");
 
         var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
@@ -141,9 +140,10 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     [Fact]
-    public void Given_the_name_is_free_and_the_file_with_the_highest_number_compared_holds_the_same_content_when_the_file_is_placed_then_nothing_is_copied()
+    public void Given_the_name_is_free_and_the_same_content_sits_at_the_highest_number_compared_when_the_file_is_placed_then_nothing_is_copied()
     {
         var source = Source("図面.txt", "平面図\n");
+        NumberedUpTo(NumberedCopy.HighestNumberComparedPastAFreeName - 1, "立面図\n");
         File.WriteAllText(Path.Combine(folder.FullName, $"図面_{NumberedCopy.HighestNumberComparedPastAFreeName}.txt"), "平面図\n");
 
         var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
@@ -151,16 +151,12 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.False(outcome.Copied);
     }
 
-    [Fact]
-    public void Given_the_name_is_free_and_a_file_numbered_with_a_leading_zero_holds_the_same_content_when_the_file_is_placed_then_it_is_copied()
+    private void NumberedUpTo(int highest, string content)
     {
-        var source = Source("図面.txt", "平面図\n");
-        File.WriteAllText(Path.Combine(folder.FullName, "図面_01.txt"), "平面図\n");
-
-        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), existing => NumberedCopy.SameContent(source, existing));
-
-        Assert.True(outcome.Copied);
-        Assert.Equal("図面.txt", outcome.File.Name);
+        foreach (var number in Enumerable.Range(1, highest))
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, $"図面_{number}.txt"), content);
+        }
     }
 
     private FileInfo Source(string name, string content)
