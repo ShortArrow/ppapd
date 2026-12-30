@@ -17,6 +17,7 @@ public sealed class MessageHandlerTests : IDisposable
     private DateTimeOffset now = Received.AddHours(1);
     private readonly List<string> log = [];
     private Func<Settings> settings;
+    private readonly List<IDisposable> ofAnotherPc = [];
 
     public MessageHandlerTests()
     {
@@ -44,6 +45,7 @@ public sealed class MessageHandlerTests : IDisposable
     {
         ledger.Dispose();
         store.Dispose();
+        ofAnotherPc.ForEach(held => held.Dispose());
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         temp.Delete(recursive: true);
     }
@@ -169,6 +171,42 @@ public sealed class MessageHandlerTests : IDisposable
 
         Assert.Equal(["図面/A-001.txt"], ledger.DeliveriesOf("<m2@example.co.jp>").Single().FileNames);
         Assert.Equal(["A-001.txt"], DeliveryFolder.EnumerateFiles("*", SearchOption.AllDirectories).Select(file => file.Name));
+    }
+
+    [Fact]
+    public void Given_another_pc_delivered_a_file_to_a_shared_folder_when_this_pc_gets_the_same_file_of_the_same_mail_then_the_folder_gains_nothing()
+    {
+        var path = SaveDownload("図面.pdf", "pdf\n");
+        AnotherPc().Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal(["図面.pdf"], DeliveredFiles());
+    }
+
+    [Fact]
+    public void Given_another_pc_delivered_a_zip_to_a_shared_folder_when_this_pc_gets_the_same_zip_of_the_same_mail_then_the_folder_gains_nothing()
+    {
+        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
+        AnotherPc().Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal(["図面/A-001.txt"], DeliveredFiles());
+    }
+
+    [Fact]
+    public void Given_another_pc_delivered_an_encrypted_zip_to_a_shared_folder_when_this_pc_opens_the_same_two_mails_then_the_folder_gains_nothing()
+    {
+        var path = SaveEncryptedZip();
+        var anotherPc = AnotherPc();
+        anotherPc.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        anotherPc.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal(SampleFiles, DeliveredFiles());
     }
 
     [Fact]
@@ -705,6 +743,19 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     private static readonly string[] SampleFiles = ["ppap-zipcrypto-utf8.zip", "readme.txt", "仕様書.txt", "図面/A-001_平面図.txt", "図面/A-002_立面図.txt"];
+
+    /// <summary>A daemon on another PC: its own database, key and work folder, and the delivery rules of this one.</summary>
+    private MessageHandler AnotherPc()
+    {
+        var home = temp.CreateSubdirectory("another-pc");
+        var database = Path.Combine(home.FullName, "ppapd.db");
+        var itsLedger = new DeliveryLedger(database);
+        var itsStore = new PairingStore(database);
+        ofAnotherPc.AddRange([itsLedger, itsStore]);
+        return new MessageHandler(
+            settings, itsLedger, itsStore, SenderHashes.LoadOrCreate(Path.Combine(home.FullName, "hmac.key")),
+            new WorkFolders(home.CreateSubdirectory("work")), () => now, revealed.Add, log.Add);
+    }
 
     private string[] DeliveredFiles() =>
         DeliveryFolder.EnumerateFiles("*", SearchOption.AllDirectories)

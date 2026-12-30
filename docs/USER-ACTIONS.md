@@ -130,7 +130,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | I1 | デーモンが ZIP を配送先へコピーしている | 利用者がブラウザを閉じる | 配送先に書きかけのファイルが残らない。次にメールを開くと配送される | F-4.8 | `Starting_removes_the_work_folders_a_daemon_that_stopped_partway_left`（作業フォルダーだけ） | 未確認。ブラウザがコピーの途中でデーモンを止めるか、止めたときに書きかけのファイルが残るかを確かめていない |
 | I2 | なし | メッセージの途中でブラウザからの入力が切れる | デーモンは理由をログに書いて止まる | 推測 | `Input_ending_inside_a_message_stops_the_loop_and_is_logged` | 合う |
 | I3 | Chrome と Edge、または 2 つのプロファイルで Outlook を開いていて、デーモンが 2 つ動いている | 両方で同じメールを開く | ファイルは 1 つだけ配送され、どちらの一覧でも配送済になる | 推測 | `Starting_keeps_the_work_folder_another_daemon_is_using`（作業フォルダーだけ） | 未確認。2 つのデーモンが同じデータベースに同時に書く場合を確かめていない |
-| I4 | 2 台の PC が同じ共有フォルダーを配送先にしている | 両方の PC で同じメールを開く | 同じ中身のファイルは増えない | F-6.3 | なし | 合う（読んだだけ）。配送状態は PC ごとに持つ |
+| I4 | 2 台の PC が同じ共有フォルダーを配送先にしている | 両方の PC で同じメールを開く | 同じ中身のファイルは増えない | F-6.3 | `Given_another_pc_delivered_a_file_to_a_shared_folder_when_this_pc_gets_the_same_file_of_the_same_mail_then_the_folder_gains_nothing`、`Given_another_pc_delivered_a_zip_to_a_shared_folder_when_this_pc_gets_the_same_zip_of_the_same_mail_then_the_folder_gains_nothing`、`Given_another_pc_delivered_an_encrypted_zip_to_a_shared_folder_when_this_pc_opens_the_same_two_mails_then_the_folder_gains_nothing` | 合う。配送状態は PC ごとに持つ |
 | I5 | メール一覧に大量のメールがある | 一覧を表示し、状態の応答が 1 MB を超える | デーモンは動き続ける | 推測 | `A_reply_beyond_what_chrome_accepts_from_a_host_is_refused_and_nothing_is_written`（応答を書かないことだけ） | 違う（読んだだけ）。デーモンがメッセージの読み取りをやめて終了する。一度に問い合わせる数はブラウザ拡張が決めるので、起きるかどうかは未実装の部分による |
 
 ## 何もしないとき
