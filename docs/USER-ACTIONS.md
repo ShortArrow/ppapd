@@ -132,7 +132,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | I3 | Chrome と Edge、または 2 つのプロファイルで Outlook を開いていて、デーモンが 2 つ動いている | 両方で同じメールを開く | ファイルは 1 つだけ配送され、どちらの一覧でも配送済になる | 推測 | `Starting_keeps_the_work_folder_another_daemon_is_using`（作業フォルダーだけ） | 未確認。2 つのデーモンが同じデータベースに同時に書く場合を確かめていない |
 | I4 | 2 台の PC が同じ共有フォルダーを配送先にしている | 両方の PC で同じメールを開く | 同じ中身のファイルは増えない | F-6.3 | `Given_another_pc_delivered_a_file_to_a_shared_folder_when_this_pc_gets_the_same_file_of_the_same_mail_then_the_folder_gains_nothing`、`Given_another_pc_delivered_a_zip_to_a_shared_folder_when_this_pc_gets_the_same_zip_of_the_same_mail_then_the_folder_gains_nothing`、`Given_another_pc_delivered_an_encrypted_zip_to_a_shared_folder_when_this_pc_opens_the_same_two_mails_then_the_folder_gains_nothing` | 合う。配送状態は PC ごとに持つ |
 | I5 | メール一覧に大量のメールがある | 一覧を表示し、状態の応答が 1 MB を超える | デーモンは動き続ける | 推測 | `A_reply_beyond_what_chrome_accepts_from_a_host_is_refused_and_nothing_is_written`（応答を書かないことだけ） | 違う（読んだだけ）。デーモンがメッセージの読み取りをやめて終了する。一度に問い合わせる数はブラウザ拡張が決めるので、起きるかどうかは未実装の部分による |
-| I6 | 2 台の PC が同じ共有フォルダーを配送先にしている | 1 台目の PC がファイルをコピーしている間に、2 台目の PC で同じメールを開く | 同じ中身のファイルは増えない | 推測 | なし | 未確認。確かめたのは 1 台の PC のローカルディスクでの動きだけ。同じファイルのコピーを実際に 2 つ同時に行ったところ、あとからのほうはコピーの終わったファイルを見つけて何もコピーせず、ファイルは 1 つだけ残った。次に、コピーの途中に代えて、別のプロセスが配送先のファイルを書き込み用に開いたままにして、ファイルを配送した。開いたままのファイルがコピー元と同じ大きさに見えたときは、配送が 1 度エラーで失敗し、ファイルは増えなかった。コピー元より小さく見えたときは、同じ中身のファイルが連番付きで 1 つ増えた。実際の共有フォルダーでコピーの途中のファイルがどちらの大きさに見えるかは確かめていない |
+| I6 | 2 台の PC が同じ共有フォルダーを配送先にしている | 1 台目の PC がファイルをコピーしている間に、2 台目の PC で同じメールを開く | 同じ中身のファイルは増えない | 推測 | なし | 未確認。1 台目の PC が共有フォルダーにコピーしている間に、2 台目の PC がどう動くかを確かめていない |
 
 ## 何もしないとき
 
