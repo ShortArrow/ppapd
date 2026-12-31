@@ -49,6 +49,29 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
     }
 
+    /// <summary>
+    /// The one test of the wait that goes through the public method, which takes no pause to hand in: the writer lets go
+    /// after a fixed time far below the wait, so a slow machine can only make it pass, never fail.
+    /// </summary>
+    [Fact]
+    public async Task Given_another_writer_finishes_the_file_a_moment_later_when_the_same_file_is_placed_with_no_wait_given_then_the_folder_ends_with_one_file()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        var target = new FileInfo(Path.Combine(folder.FullName, "図面.txt"));
+        var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        var otherWriter = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            held.Write("平面図\n"u8);
+            held.Dispose();
+        });
+
+        NumberedCopy.To(source, target, existing => NumberedCopy.SameContent(source, existing));
+        await otherWriter;
+
+        Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
+    }
+
     [Fact]
     public async Task Given_another_writer_holds_the_file_longer_than_the_wait_when_the_same_file_is_placed_then_it_is_compared_as_it_stands()
     {
