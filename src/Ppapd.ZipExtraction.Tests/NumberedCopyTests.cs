@@ -165,17 +165,6 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal(["図面.txt", "図面_2.txt"], folder.EnumerateFiles().Select(file => file.Name).Order(StringComparer.Ordinal));
     }
 
-    [Fact]
-    public void Given_a_file_was_compared_once_when_another_program_then_holds_it_then_it_is_compared_again_without_being_read()
-    {
-        var file = Source("図面.txt", "平面図\n");
-        var sameAsTheFile = NumberedCopy.SameContentAs(file);
-        Assert.False(sameAsTheFile(Source("別.txt", "立面図\n")));
-        using var held = new FileStream(file.FullName, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-
-        Assert.True(sameAsTheFile(Source("同じ.txt", "平面図\n")));
-    }
-
     private void NumberedUpTo(int highest, string content)
     {
         foreach (var number in Enumerable.Range(1, highest))

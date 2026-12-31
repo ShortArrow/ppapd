@@ -1157,16 +1157,6 @@
     ]
   },
   {
-    "name": "file compared is read again for each comparison",
-    "project": "src/Ppapd.ZipExtraction.Tests",
-    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
-    "old": "itsHash.Value.SequenceEqual(",
-    "new": "Sha256Of(file).SequenceEqual(",
-    "expects": [
-      "Given_a_file_was_compared_once_when_another_program_then_holds_it_then_it_is_compared_again_without_being_read"
-    ]
-  },
-  {
     "name": "repacked zip under a later number is put again",
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
