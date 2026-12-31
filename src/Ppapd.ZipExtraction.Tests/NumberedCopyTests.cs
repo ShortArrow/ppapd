@@ -151,6 +151,19 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.False(outcome.Copied);
     }
 
+    [Fact]
+    public void Given_the_name_is_taken_and_a_file_numbered_past_the_free_number_holds_the_same_content_when_the_file_is_placed_then_nothing_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面.txt"), "立面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面_2.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.False(outcome.Copied);
+        Assert.Equal(["図面.txt", "図面_2.txt"], folder.EnumerateFiles().Select(file => file.Name).Order(StringComparer.Ordinal));
+    }
+
     private void NumberedUpTo(int highest, string content)
     {
         foreach (var number in Enumerable.Range(1, highest))
