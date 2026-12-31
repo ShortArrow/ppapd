@@ -1171,7 +1171,7 @@
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
     "old": "(folder.Repacked, repacked => existing => SameRepack(repacked, existing))",
-    "new": "(folder.Repacked, _ => _ => false)",
+    "new": "(folder.Repacked, repacked => existing => existing.Name == repacked.Name && SameRepack(repacked, existing))",
     "expects": [
       "Given_the_name_of_the_zip_is_free_and_a_numbered_zip_is_the_same_repack_when_the_zip_is_delivered_then_no_repacked_zip_is_added"
     ]
