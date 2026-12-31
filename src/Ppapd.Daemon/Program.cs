@@ -15,17 +15,10 @@ return StopOnFailure.Run(RunDaemon, Log);
 
 int RunDaemon()
 {
-    DaemonStartup.Run(WorkFolders.Default);
-    var database = Path.Combine(home.FullName, "ppapd.db");
-    using var ledger = new DeliveryLedger(database);
-    using var store = new PairingStore(database);
-    var hashes = SenderHashes.LoadOrCreate(Path.Combine(home.FullName, "hmac.key"));
-    var handler = new MessageHandler(LoadSettings, ledger, store, hashes, WorkFolders.Default, () => DateTimeOffset.Now, Reveal, Log);
-    using var expiry = new WaitingRecordsExpiry(store, () => DateTimeOffset.Now, Log, WaitingRecordsExpiry.OnTimer);
     using var input = Console.OpenStandardInput();
     using var output = Console.OpenStandardOutput();
-    MessageLoop.Run(input, output, request => expiry.Alone(() => handler.Handle(request)), Log);
-    return 0;
+    return DaemonHost.Run(
+        home, WorkFolders.Default, input, output, LoadSettings, () => DateTimeOffset.Now, WaitingRecordsExpiry.OnTimer, Reveal, Log);
 }
 
 Settings LoadSettings()
