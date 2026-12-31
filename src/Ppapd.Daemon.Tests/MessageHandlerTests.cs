@@ -162,6 +162,19 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_only_a_numbered_file_holds_the_same_content_when_another_mail_brings_the_file_then_the_folder_gains_nothing_and_the_mail_is_delivered()
+    {
+        var path = SaveDownload("図面.pdf", "pdf\n");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        File.Move(Path.Combine(DeliveryFolder.FullName, "図面.pdf"), Path.Combine(DeliveryFolder.FullName, "図面_1.pdf"));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", path)));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Equal(["図面_1.pdf"], DeliveryFolder.EnumerateFiles().Select(file => file.Name));
+    }
+
+    [Fact]
     public void Files_of_a_zip_found_already_in_the_folder_are_recorded_for_the_mail_all_the_same()
     {
         var path = SaveZip("図面一式.zip", "図面/A-001.txt");

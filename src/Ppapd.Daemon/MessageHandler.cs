@@ -333,7 +333,7 @@ internal sealed class MessageHandler(
 
     private static Delivery DeliverFile(Mail mail, FileInfo file, string sha256, DirectoryInfo folder)
     {
-        var outcome = NumberedCopy.To(file, new FileInfo(Path.Combine(folder.FullName, file.Name)), existing => NumberedCopy.SameContent(file, existing));
+        var outcome = NumberedCopy.To(file, new FileInfo(Path.Combine(folder.FullName, file.Name)), NumberedCopy.SameContentAs(file));
         return new Delivery(mail.MessageId, sha256, folder.FullName, [outcome.File.Name]);
     }
 

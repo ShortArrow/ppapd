@@ -86,6 +86,79 @@ public sealed class NumberedCopyTests : IDisposable
         Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
     }
 
+    [Fact]
+    public void Given_the_name_is_free_and_a_numbered_file_holds_the_same_content_when_the_file_is_placed_then_nothing_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面_1.txt"), "立面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面_2.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), existing => NumberedCopy.SameContent(source, existing));
+
+        Assert.False(outcome.Copied);
+        Assert.Equal("図面_2.txt", outcome.File.Name);
+        Assert.Equal(["図面_1.txt", "図面_2.txt"], folder.EnumerateFiles().Select(file => file.Name).Order());
+    }
+
+    [Fact]
+    public async Task Given_the_name_is_free_and_another_program_holds_a_numbered_file_of_the_same_length_when_the_file_is_placed_then_it_is_copied_without_waiting()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.Copy(source.FullName, Path.Combine(folder.FullName, "図面_1.txt"));
+        using var held = new FileStream(Path.Combine(folder.FullName, "図面_1.txt"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var outcome = await Task.Run(() => NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source)))
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_the_same_content_sits_past_a_missing_number_when_the_file_is_placed_then_it_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, "図面_2.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_the_same_content_sits_just_above_the_highest_number_compared_when_the_file_is_placed_then_it_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        NumberedUpTo(NumberedCopy.HighestNumberComparedPastAFreeName, "立面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, $"図面_{NumberedCopy.HighestNumberComparedPastAFreeName + 1}.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.True(outcome.Copied);
+        Assert.Equal("図面.txt", outcome.File.Name);
+    }
+
+    [Fact]
+    public void Given_the_name_is_free_and_the_same_content_sits_at_the_highest_number_compared_when_the_file_is_placed_then_nothing_is_copied()
+    {
+        var source = Source("図面.txt", "平面図\n");
+        NumberedUpTo(NumberedCopy.HighestNumberComparedPastAFreeName - 1, "立面図\n");
+        File.WriteAllText(Path.Combine(folder.FullName, $"図面_{NumberedCopy.HighestNumberComparedPastAFreeName}.txt"), "平面図\n");
+
+        var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
+
+        Assert.False(outcome.Copied);
+    }
+
+    private void NumberedUpTo(int highest, string content)
+    {
+        foreach (var number in Enumerable.Range(1, highest))
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, $"図面_{number}.txt"), content);
+        }
+    }
+
     private FileInfo Source(string name, string content)
     {
         var path = Path.Combine(sources.FullName, name);

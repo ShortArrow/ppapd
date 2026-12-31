@@ -93,8 +93,8 @@
     "name": "same content copied again",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
-    "old": "existing => NumberedCopy.SameContent(file, existing)",
-    "new": "_ => false",
+    "old": "NumberedCopy.SameContentAs(file));",
+    "new": "_ => false);",
     "expects": [
       "A_file_another_mail_already_delivered_with_the_same_content_is_not_copied_again",
       "Given_another_pc_delivered_a_file_to_a_shared_folder_when_this_pc_gets_the_same_file_of_the_same_mail_then_the_folder_gains_nothing"
@@ -224,7 +224,7 @@
     "name": "sameness by length alone",
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
-    "old": "file.Length == other.Length && Sha256Of(file).SequenceEqual(Sha256Of(other))",
+    "old": "file.Length == other.Length && itsHash.Value.SequenceEqual(Sha256Of(other))",
     "new": "file.Length == other.Length",
     "expects": [
       "Files_of_the_same_length_are_the_same_only_when_their_bytes_are"
@@ -989,8 +989,8 @@
     "name": "files of a zip found already are copied again",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
-    "old": "(folder.Directory, NumberedCopy.SameContent)",
-    "new": "(folder.Directory, (_, _) => false)",
+    "old": "(folder.Directory, NumberedCopy.SameContentAs)",
+    "new": "(folder.Directory, _ => _ => false)",
     "expects": [
       "Given_another_pc_delivered_a_zip_to_a_shared_folder_when_this_pc_gets_the_same_zip_of_the_same_mail_then_the_folder_gains_nothing",
       "Given_another_pc_delivered_an_encrypted_zip_to_a_shared_folder_when_this_pc_opens_the_same_two_mails_then_the_folder_gains_nothing"
@@ -1000,8 +1000,8 @@
     "name": "repacked zip found already is put again",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
-    "old": "(folder.Repacked, SameRepack)",
-    "new": "(folder.Repacked, (_, _) => false)",
+    "old": "(folder.Repacked, repacked => existing => SameRepack(repacked, existing))",
+    "new": "(folder.Repacked, _ => _ => false)",
     "expects": [
       "Given_another_pc_delivered_an_encrypted_zip_to_a_shared_folder_when_this_pc_opens_the_same_two_mails_then_the_folder_gains_nothing"
     ]
@@ -1054,6 +1054,96 @@
     "new": "if (OnceWritten(candidate, patience ?? PatienceWithAWriter).Name.Length == 0)",
     "expects": [
       "Given_another_writer_has_made_the_file_and_then_removes_it_when_the_same_file_is_placed_then_it_takes_the_name_without_a_number"
+    ]
+  },
+  {
+    "name": "same content under a later number not looked for",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "for (var later = number + 1;",
+    "new": "for (var later = int.MaxValue;",
+    "expects": [
+      "Given_the_name_is_free_and_a_numbered_file_holds_the_same_content_when_the_file_is_placed_then_nothing_is_copied"
+    ]
+  },
+  {
+    "name": "numbered file past the free name that cannot be read fails the delivery",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "if (SameIfReadable(isSame, next))",
+    "new": "if (isSame(next))",
+    "expects": [
+      "Given_the_name_is_free_and_another_program_holds_a_numbered_file_of_the_same_length_when_the_file_is_placed_then_it_is_copied_without_waiting"
+    ]
+  },
+  {
+    "name": "numbered file past the free name waited for",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "if (SameIfReadable(isSame, next))",
+    "new": "if (SameIfReadable(isSame, OnceWritten(next, patience ?? PatienceWithAWriter)))",
+    "expects": [
+      "Given_the_name_is_free_and_another_program_holds_a_numbered_file_of_the_same_length_when_the_file_is_placed_then_it_is_copied_without_waiting"
+    ]
+  },
+  {
+    "name": "numbers past the free name compared without an upper end",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "later <= HighestNumberComparedPastAFreeName;",
+    "new": "later <= int.MaxValue - 1;",
+    "expects": [
+      "Given_the_name_is_free_and_the_same_content_sits_just_above_the_highest_number_compared_when_the_file_is_placed_then_it_is_copied"
+    ]
+  },
+  {
+    "name": "highest number compared past the free name left out",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "later <= HighestNumberComparedPastAFreeName;",
+    "new": "later < HighestNumberComparedPastAFreeName;",
+    "expects": [
+      "Given_the_name_is_free_and_the_same_content_sits_at_the_highest_number_compared_when_the_file_is_placed_then_nothing_is_copied"
+    ]
+  },
+  {
+    "name": "same content under a later number not looked for when a mail brings the file",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "for (var later = number + 1;",
+    "new": "for (var later = int.MaxValue;",
+    "expects": [
+      "Given_only_a_numbered_file_holds_the_same_content_when_another_mail_brings_the_file_then_the_folder_gains_nothing_and_the_mail_is_delivered"
+    ]
+  },
+  {
+    "name": "highest number compared past a free name moved away from the requirements document",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "HighestNumberComparedPastAFreeName = 99;",
+    "new": "HighestNumberComparedPastAFreeName = 999;",
+    "expects": [
+      "The_requirements_document_states_up_to_which_number_files_past_a_free_name_are_compared_in_f_6_3"
+    ]
+  },
+  {
+    "name": "requirements document states a highest number compared the code does not have",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "docs/PRD.md",
+    "old": "番号が 99 以下のものだけを比べる。",
+    "new": "番号が 999 以下のものだけを比べる。",
+    "expects": [
+      "The_requirements_document_states_up_to_which_number_files_past_a_free_name_are_compared_in_f_6_3"
+    ]
+  },
+  {
+    "name": "same content looked for past a missing number",
+    "project": "src/Ppapd.ZipExtraction.Tests",
+    "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
+    "old": "if (!next.Exists)\n                {\n                    break;",
+    "new": "if (!next.Exists)\n                {\n                    continue;",
+    "expects": [
+      "Given_the_name_is_free_and_the_same_content_sits_past_a_missing_number_when_the_file_is_placed_then_it_is_copied"
     ]
   }
 ]

@@ -51,6 +51,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | B13 | ダウンロードフォルダーに、前に届いた同じ名前のファイルが残っている | 別のメールから同じ名前のファイルが届く | 添付の元の名前で配送される | 推測 | なし | 未実装の部分で決まる。ブラウザが `名前 (1).pdf` のように名前を変えて保存すると、デーモンはその名前のまま配送する |
 | B14 | 件名から取ったプロジェクト名や送信者ドメインに、フォルダー名に使えない文字がある | ファイルが届く | 使えない文字を直した名前のフォルダーに置かれる | §6.2 | `A_project_name_from_the_subject_is_made_a_safe_folder_name_under_the_root`、`A_sender_domain_is_made_a_safe_folder_name_too` | 合う |
 | B15 | この PC の時刻での受信日が、協定世界時での受信日の翌日である | ファイルが届く | この PC の日付のフォルダーに置かれる | §3（受信日ごとのフォルダーに置くこと）、この PC の時刻で受信日を決めることは推測 | `The_date_is_the_day_on_this_pc_and_not_the_day_on_the_clock_the_time_was_written_in` | 合う |
+| B16 | 配送先のフォルダーに `報告書.pdf` はなく、同じ中身の `報告書_1.pdf` がある | 別のメールから同じファイルが届く | ファイルは増えず、そのメールも配送済になる | F-6.3 | `Given_only_a_numbered_file_holds_the_same_content_when_another_mail_brings_the_file_then_the_folder_gains_nothing_and_the_mail_is_delivered` | 合う |
 
 ## PPAP
 
