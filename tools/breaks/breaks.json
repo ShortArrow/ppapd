@@ -1246,5 +1246,26 @@
     "expects": [
       "The_waiting_records_are_looked_at_every_minute"
     ]
+  },
+  {
+    "name": "started daemon given no timer",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DaemonHost.cs",
+    "old": "new WaitingRecordsExpiry(store, now, log, every)",
+    "new": "new WaitingRecordsExpiry(store, now, log, (_, _) => new MemoryStream())",
+    "expects": [
+      "Given_the_started_daemon_holds_waiting_password_candidates_when_more_than_24_hours_pass_without_a_message_then_its_timer_deletes_them"
+    ]
+  },
+  {
+    "name": "timer never calls its action",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "new Timer(_ => action(), null, interval, interval)",
+    "new": "new Timer(_ => action(), null, Timeout.InfiniteTimeSpan, interval)",
+    "expects": [
+      "The_timer_calls_the_action_again_and_again_until_it_is_disposed",
+      "Given_the_started_daemon_holds_waiting_password_candidates_when_more_than_24_hours_pass_without_a_message_then_its_timer_deletes_them"
+    ]
   }
 ]
