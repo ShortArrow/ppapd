@@ -100,7 +100,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | E3 | メールが配送済である | バッジをクリックする | 配送先フォルダーがエクスプローラーで開く | F-2.3、S-5 | `Reveal_opens_the_delivery_folder_the_ledger_recorded_for_the_mail` | 合う |
 | E4 | メールのファイルを何も配送していない | バッジをクリックする | 何も開かない | S-5 | `Reveal_of_a_mail_never_delivered_opens_nothing` | 合う |
 | E5 | 利用者が配送先フォルダーを消した、または移した | バッジをクリックする | 何も開かず、フォルダーがないことを知らされる | 推測 | `Reveal_of_a_delivery_folder_the_user_has_since_removed_opens_nothing` | デーモンは失敗を返す。利用者に見せる部分は未実装 |
-| E6 | 利用者が配送済みのファイルを消した、または移した | メールを開き直す | 配送しない | F-6.5 | `Downloading_the_same_file_of_the_same_mail_again_delivers_nothing_more`（配送済みのファイルが配送先に残っている場合） | 合う（読んだだけ）。配送台帳に記録があれば、配送先にファイルがなくても配送しない。もう一度配送させる操作は要件定義書にない |
+| E6 | 利用者が配送済みのファイルを消した、または移した | メールを開き直す | 配送しない | F-6.5 | `Downloading_the_same_file_of_the_same_mail_again_after_the_user_removed_it_delivers_nothing` | 合う。配送台帳に記録があれば、配送先にファイルがなくても配送しない。移した場合も同じだが、テストで確かめているのは消した場合だけ。もう一度配送させる操作は要件定義書にない |
 | E7 | 規則を変える前と後で、同じメールのファイルを別々のフォルダーに配送した | バッジをクリックする | どちらかの配送先が開く | 推測 | なし | 合う（読んだだけ）。あとで配送したほうだけが開く |
 
 ## rules.yaml の編集
