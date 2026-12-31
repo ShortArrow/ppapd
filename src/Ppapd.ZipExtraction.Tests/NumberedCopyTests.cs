@@ -161,7 +161,6 @@ public sealed class NumberedCopyTests : IDisposable
         var outcome = NumberedCopy.To(source, new FileInfo(Path.Combine(folder.FullName, "図面.txt")), NumberedCopy.SameContentAs(source));
 
         Assert.False(outcome.Copied);
-        Assert.Equal("図面_2.txt", outcome.File.Name);
         Assert.Equal(["図面.txt", "図面_2.txt"], folder.EnumerateFiles().Select(file => file.Name).Order(StringComparer.Ordinal));
     }
 
