@@ -495,8 +495,8 @@
     "name": "mark put on a test that is on the branch",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "docs/USER-ACTIONS.md",
-    "old": "is_not_copied_again`（別のメールの場合）",
-    "new": "is_not_copied_again` ※（別のメールの場合）",
+    "old": "read_afterwards`（鍵だけ）",
+    "new": "read_afterwards` ※（鍵だけ）",
     "expects": [
       "Every_test_a_row_marks_as_not_on_the_branch_yet_is_absent"
     ]
