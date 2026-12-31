@@ -1298,5 +1298,15 @@
     "expects": [
       "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again"
     ]
+  },
+  {
+    "name": "used password mail that comes again is tried on a waiting zip",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (opened.Count > 0)",
+    "new": "if (opened.Count < 0)",
+    "expects": [
+      "Given_two_zips_wait_for_one_password_mail_and_the_record_of_one_was_deleted_while_the_clock_ran_ahead_when_the_password_mail_and_then_that_zip_mail_come_then_that_zip_still_waits"
+    ]
   }
 ]

@@ -614,6 +614,28 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_two_zips_wait_for_one_password_mail_and_the_record_of_one_was_deleted_while_the_clock_ran_ahead_when_the_password_mail_and_then_that_zip_mail_come_then_that_zip_still_waits()
+    {
+        var first = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", first)));
+        now = now.AddHours(2);
+        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", SaveEncryptedZip("ppap-aes256-utf8.zip"))));
+        TheTimerLooksWhileTheClockReads(now.AddHours(22).AddMinutes(1));
+        var afterTheLook = (Status("<m1@example.co.jp>"), Status("<m2@example.co.jp>"));
+
+        var password = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        var firstAgain = Handler.Handle(Request("download", ("mail", Mail()), ("path", first)));
+        var passwordAgain = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal((DeliveryState.None, DeliveryState.Waiting), afterTheLook);
+        Assert.Equal("delivered", (string)password["state"]!);
+        Assert.Equal(DeliveryState.Delivered, Status("<m2@example.co.jp>"));
+        Assert.Equal("waiting", (string)firstAgain["state"]!);
+        Assert.Equal("delivered", (string)passwordAgain["state"]!);
+        Assert.Equal(DeliveryState.Waiting, Status("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void A_file_downloaded_while_an_encrypted_zip_of_the_same_mail_waits_is_answered_with_the_state_status_gives()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
