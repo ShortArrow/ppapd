@@ -15,10 +15,10 @@ return StopOnFailure.Run(RunDaemon, Log);
 
 int RunDaemon()
 {
-    DaemonStartup.Run(WorkFolders.Default);
     var database = Path.Combine(home.FullName, "ppapd.db");
     using var ledger = new DeliveryLedger(database);
     using var store = new PairingStore(database);
+    DaemonStartup.Run(WorkFolders.Default, store, DateTimeOffset.Now);
     var hashes = SenderHashes.LoadOrCreate(Path.Combine(home.FullName, "hmac.key"));
     var handler = new MessageHandler(LoadSettings, ledger, store, hashes, WorkFolders.Default, () => DateTimeOffset.Now, Reveal, Log);
     using var input = Console.OpenStandardInput();

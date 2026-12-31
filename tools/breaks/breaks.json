@@ -1186,5 +1186,15 @@
     "expects": [
       "Given_the_name_of_the_zip_is_free_and_a_numbered_zip_is_the_same_repack_when_the_zip_is_delivered_then_no_repacked_zip_is_added"
     ]
+  },
+  {
+    "name": "waiting records not purged when the daemon starts",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DaemonStartup.cs",
+    "old": "store.Purge(now);",
+    "new": "_ = store;",
+    "expects": [
+      "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message"
+    ]
   }
 ]
