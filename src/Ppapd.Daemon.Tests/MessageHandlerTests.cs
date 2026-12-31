@@ -97,6 +97,20 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Downloading_the_same_file_of_the_same_mail_again_after_the_user_removed_it_delivers_nothing()
+    {
+        var path = SaveDownload("図面.pdf", "pdf\n");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        File.Delete(Path.Combine(DeliveryFolder.FullName, "図面.pdf"));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Empty(DeliveredFiles());
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Single(ledger.DeliveriesOf("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void Downloading_an_unencrypted_zip_delivers_what_it_holds()
     {
         var path = SaveZip("図面一式.zip", "図面/A-001.txt");
