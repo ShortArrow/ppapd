@@ -50,7 +50,7 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     /// <summary>
-    /// The one test of the wait that goes through the public method, which takes no pause to hand in: the writer lets go
+    /// The test that the public method, called with no wait given, waits for a writer; it takes no pause to hand in, so the writer lets go
     /// after a fixed time far below the wait, so a slow machine makes it pass where it should fail, and never the reverse
     /// short of the whole wait running out.
     /// </summary>
