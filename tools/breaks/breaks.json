@@ -1190,8 +1190,8 @@
   {
     "name": "waiting records not purged when the daemon starts",
     "project": "src/Ppapd.Daemon.Tests",
-    "file": "src/Ppapd.Daemon/DaemonStartup.cs",
-    "old": "store.Purge(now);",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "DeleteExpired();",
     "new": "_ = store;",
     "expects": [
       "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message"
@@ -1225,6 +1225,36 @@
     "new": "if (true)",
     "expects": [
       "Given_the_daemon_stopped_when_the_interval_passes_then_the_records_are_left_alone"
+    ]
+  },
+  {
+    "name": "waiting records deleted beside an answer",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "if (!gate.TryEnter())",
+    "new": "if (false)",
+    "expects": [
+      "Given_a_message_is_being_answered_when_the_interval_passes_on_the_timer_thread_then_the_records_are_left_to_the_answer"
+    ]
+  },
+  {
+    "name": "unwritable log stops the daemon from the timer",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "catch (Exception)",
+    "new": "catch (InvalidCastException)",
+    "expects": [
+      "Given_neither_the_records_can_be_deleted_nor_the_log_written_when_the_interval_passes_then_the_daemon_goes_on"
+    ]
+  },
+  {
+    "name": "waiting records looked at every hour",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "TimeSpan.FromMinutes(1)",
+    "new": "TimeSpan.FromHours(1)",
+    "expects": [
+      "The_waiting_records_are_looked_at_every_minute"
     ]
   }
 ]

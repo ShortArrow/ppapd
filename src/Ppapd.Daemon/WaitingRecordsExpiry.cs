@@ -1,12 +1,16 @@
 namespace Ppapd.Daemon;
 
 /// <summary>
-/// Deletes the waiting records whose 24 hours run out while the daemon runs and no message arrives (docs/PRD.md, F-3.2,
-/// F-3.6). The store has one connection, so a message is answered through <see cref="Alone{T}"/> and never beside a deletion.
+/// Deletes the waiting records whose 24 hours ran out while no daemon was running, once when the daemon starts, and those
+/// whose 24 hours run out while it runs and no message arrives (docs/PRD.md, F-3.2, F-3.6). The store has one connection,
+/// so a message is answered through <see cref="Alone{T}"/> and never beside a deletion.
 /// </summary>
 internal sealed class WaitingRecordsExpiry : IDisposable
 {
-    /// <summary>How often the records are looked at; a record is deleted at most this long after its 24 hours ran out.</summary>
+    /// <summary>
+    /// How often the records are looked at while the daemon runs. A look that falls while a message is being answered is
+    /// skipped, so a record may outlive its 24 hours by this long and by the time that answer takes.
+    /// </summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
     private readonly Lock gate = new();
@@ -25,6 +29,7 @@ internal sealed class WaitingRecordsExpiry : IDisposable
         this.store = store;
         this.now = now;
         this.log = log;
+        DeleteExpired();
         schedule = every(Interval, DeleteExpired);
     }
 
@@ -50,7 +55,11 @@ internal sealed class WaitingRecordsExpiry : IDisposable
         }
     }
 
-    /// <summary>Skipped while a message is being answered: answering deletes the expired records itself, before anything else.</summary>
+    /// <summary>
+    /// Skipped while a message is being answered: answering deletes the expired records itself, before anything else. Nothing
+    /// is thrown, since on the timer thread nothing would catch it and the daemon would stop; an unwritable log is dropped,
+    /// as <see cref="StopOnFailure"/> drops one.
+    /// </summary>
     private void DeleteExpired()
     {
         if (!gate.TryEnter())
@@ -66,7 +75,13 @@ internal sealed class WaitingRecordsExpiry : IDisposable
         }
         catch (Exception e)
         {
-            log($"Waiting records were not deleted: {e.GetType().Name}");
+            try
+            {
+                log($"Waiting records were not deleted: {e.GetType().Name}");
+            }
+            catch (Exception)
+            {
+            }
         }
         finally
         {
