@@ -158,6 +158,19 @@ public sealed class ZipDeliveryTests : IDisposable
     }
 
     [Fact]
+    public void Given_the_name_of_the_zip_is_free_and_a_numbered_zip_is_the_same_repack_when_the_zip_is_delivered_then_no_repacked_zip_is_added()
+    {
+        var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
+        SaveLookAlike(zip);
+        File.Move(Path.Combine(destination.FullName, zip.Name), NumberedRepack(zip));
+
+        ZipDelivery.Deliver(zip, destination, SampleFixtures.Password, Work);
+
+        Assert.False(File.Exists(Path.Combine(destination.FullName, zip.Name)));
+        Assert.Single(destination.EnumerateFiles("*.zip"));
+    }
+
+    [Fact]
     public void A_look_alike_zip_with_another_comment_does_not_stand_in_for_the_repacked_one()
     {
         var zip = new FileInfo(SampleFixtures.Path("ppap-zipcrypto-utf8.zip"));
