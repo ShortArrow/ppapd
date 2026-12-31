@@ -34,20 +34,17 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     [Fact]
-    public async Task Given_another_writer_has_made_the_file_and_is_still_writing_it_when_the_same_file_is_placed_then_the_folder_ends_with_one_file()
+    public void Given_another_writer_has_made_the_file_and_is_still_writing_it_when_the_same_file_is_placed_then_the_folder_ends_with_one_file()
     {
         var source = Source("図面.txt", "平面図\n");
         var target = new FileInfo(Path.Combine(folder.FullName, "図面.txt"));
-        var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        var otherWriter = Task.Run(async () =>
+        using var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+        NumberedCopy.To(source, target, existing => NumberedCopy.SameContent(source, existing), patience: null, pause: _ =>
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(300));
             held.Write("平面図\n"u8);
             held.Dispose();
         });
-
-        NumberedCopy.To(source, target, existing => NumberedCopy.SameContent(source, existing));
-        await otherWriter;
 
         Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
     }
@@ -68,19 +65,14 @@ public sealed class NumberedCopyTests : IDisposable
     }
 
     [Fact]
-    public async Task Given_another_writer_has_made_the_file_and_then_removes_it_when_the_same_file_is_placed_then_it_takes_the_name_without_a_number()
+    public void Given_another_writer_has_made_the_file_and_then_removes_it_when_the_same_file_is_placed_then_it_takes_the_name_without_a_number()
     {
         var source = Source("図面.txt", "平面図\n");
         var target = new FileInfo(Path.Combine(folder.FullName, "図面.txt"));
-        var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
-        var otherWriter = Task.Run(async () =>
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(300));
-            held.Dispose();
-        });
+        using var held = new FileStream(target.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
 
-        var outcome = NumberedCopy.To(source, target, existing => NumberedCopy.SameContent(source, existing));
-        await otherWriter;
+        var outcome = NumberedCopy.To(
+            source, target, existing => NumberedCopy.SameContent(source, existing), patience: null, pause: _ => held.Dispose());
 
         Assert.True(outcome.Copied);
         Assert.Equal(["図面.txt"], folder.EnumerateFiles().Select(file => file.Name));
