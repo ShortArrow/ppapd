@@ -21,9 +21,10 @@ int RunDaemon()
     DaemonStartup.Run(WorkFolders.Default, store, DateTimeOffset.Now);
     var hashes = SenderHashes.LoadOrCreate(Path.Combine(home.FullName, "hmac.key"));
     var handler = new MessageHandler(LoadSettings, ledger, store, hashes, WorkFolders.Default, () => DateTimeOffset.Now, Reveal, Log);
+    using var expiry = new WaitingRecordsExpiry(store, () => DateTimeOffset.Now, Log, WaitingRecordsExpiry.OnTimer);
     using var input = Console.OpenStandardInput();
     using var output = Console.OpenStandardOutput();
-    MessageLoop.Run(input, output, handler.Handle, Log);
+    MessageLoop.Run(input, output, request => expiry.Alone(() => handler.Handle(request)), Log);
     return 0;
 }
 

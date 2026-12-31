@@ -1196,5 +1196,35 @@
     "expects": [
       "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message"
     ]
+  },
+  {
+    "name": "waiting records not deleted while the daemon runs without a message",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "store.Purge(now());",
+    "new": "_ = now();",
+    "expects": [
+      "Given_password_candidates_wait_and_no_message_arrives_when_more_than_24_hours_pass_then_they_are_gone"
+    ]
+  },
+  {
+    "name": "failed deletion on the timer logged with its message",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "{e.GetType().Name}",
+    "new": "{e.Message}",
+    "expects": [
+      "Given_the_records_cannot_be_deleted_when_the_interval_passes_then_the_daemon_goes_on_and_logs_only_the_exception_type"
+    ]
+  },
+  {
+    "name": "deletion goes on after the daemon stopped",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "if (!stopped)",
+    "new": "if (true)",
+    "expects": [
+      "Given_the_daemon_stopped_when_the_interval_passes_then_the_records_are_left_alone"
+    ]
   }
 ]
