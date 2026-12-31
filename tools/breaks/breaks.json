@@ -1184,7 +1184,8 @@
     "old": "DeleteExpired();",
     "new": "_ = store;",
     "expects": [
-      "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message"
+      "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message",
+      "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_is_started_and_gets_no_message_then_they_are_gone"
     ]
   },
   {

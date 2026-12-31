@@ -80,6 +80,35 @@ public sealed class DaemonHostTests : IDisposable
     }
 
     [Fact]
+    public void Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_is_started_and_gets_no_message_then_they_are_gone()
+    {
+        using (var before = new PairingStore(DatabasePath))
+        {
+            before.AddPasswords(PasswordMail, ["secret"], recorded: Noon);
+        }
+        TimePasses(TimeSpan.FromHours(24) + TimeSpan.FromMinutes(1));
+        using var toDaemon = new AnonymousPipeServerStream(PipeDirection.Out);
+        using var daemonInput = new AnonymousPipeClientStream(PipeDirection.In, toDaemon.ClientSafePipeHandle);
+        var exitCode = -1;
+        var daemon = new Thread(
+            () => exitCode = DaemonHost.Run(
+                home, new WorkFolders(workRoot), daemonInput, Stream.Null, () => throw new InvalidRulesException("No rules in this test."),
+                Now, (_, _) => Stream.Null, _ => { }, _ => { }))
+        {
+            IsBackground = true,
+        };
+
+        daemon.Start();
+        using var onlooker = new PairingStore(DatabasePath);
+        var gone = SpinWait.SpinUntil(() => onlooker.StateOf(PasswordMail.MessageId) == DeliveryState.None, Patience);
+        toDaemon.Dispose();
+
+        Assert.True(gone, "The candidates were still waiting.");
+        Assert.True(daemon.Join(Patience), "The daemon did not stop when its input ended.");
+        Assert.Equal(0, exitCode);
+    }
+
+    [Fact]
     public void The_timer_calls_the_action_again_and_again_until_it_is_disposed()
     {
         var called = new SemaphoreSlim(0);
