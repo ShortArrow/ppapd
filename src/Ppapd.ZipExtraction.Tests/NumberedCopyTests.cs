@@ -51,7 +51,8 @@ public sealed class NumberedCopyTests : IDisposable
 
     /// <summary>
     /// The one test of the wait that goes through the public method, which takes no pause to hand in: the writer lets go
-    /// after a fixed time far below the wait, so a slow machine can only make it pass, never fail.
+    /// after a fixed time far below the wait, so a slow machine makes it pass where it should fail, and never the reverse
+    /// short of the whole wait running out.
     /// </summary>
     [Fact]
     public async Task Given_another_writer_finishes_the_file_a_moment_later_when_the_same_file_is_placed_with_no_wait_given_then_the_folder_ends_with_one_file()
