@@ -98,12 +98,16 @@ public sealed class WaitingRecordsExpiryTests : IDisposable
         using var daemon = StartedDaemon();
         clock = Noon.AddHours(24).AddMinutes(1);
 
+        Exception? thrownOnTheTimerThread = null;
         var duringTheAnswer = daemon.Alone(() =>
         {
-            Task.Run(intervalPasses).Wait();
+            var timerThread = new Thread(() => thrownOnTheTimerThread = Record.Exception(intervalPasses)) { IsBackground = true };
+            timerThread.Start();
+            Assert.True(timerThread.Join(TimeSpan.FromSeconds(10)), "The look waited for the answer to end.");
             return store.StateOf(PasswordMail.MessageId);
         });
 
+        Assert.Null(thrownOnTheTimerThread);
         Assert.Equal(DeliveryState.Waiting, duringTheAnswer);
     }
 
