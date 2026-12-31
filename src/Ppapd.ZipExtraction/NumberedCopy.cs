@@ -136,5 +136,5 @@ public static class NumberedCopy
         return System.Security.Cryptography.SHA256.HashData(stream);
     }
 }
-/// <summary>Where <see cref="NumberedCopy.To"/> left the file: copied there, or found already there with the same content.</summary>
+/// <summary>Where <see cref="NumberedCopy.To(FileInfo, FileInfo, Func{FileInfo, bool}, TimeSpan?)"/> left the file: copied there, or found already there with the same content.</summary>
 public sealed record CopyOutcome(FileInfo File, bool Copied);
