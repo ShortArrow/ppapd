@@ -23,7 +23,7 @@
 | A1 | ホストのマニフェストに ppapd のブラウザ拡張の ID が書いてある | ブラウザがデーモンを起動する | デーモンがメッセージを受け付ける | S-3 | `The_extension_in_allowed_origins_is_let_in` | 合う |
 | A2 | なし | 利用者がデーモンの実行ファイルを自分で起動する | 何もせずに終了する | S-3 | `Starting_without_a_caller_is_refused` | 合う |
 | A3 | ホストのマニフェストがない、または読めない | ブラウザがデーモンを起動する | メッセージを受け取らずに終了する | S-3 | `A_missing_manifest_refuses_every_caller`、`A_manifest_that_cannot_be_read_refuses_every_caller` | 合う |
-| A4 | 初めての起動で、`%LOCALAPPDATA%\ppapd` がない | ブラウザがデーモンを起動する | フォルダー、データベース、HMAC の鍵を作る | S-6 | `The_key_is_made_on_first_use_and_the_same_key_is_read_afterwards`（鍵だけ） | 合う（読んだだけ） |
+| A4 | 初めての起動で、`%LOCALAPPDATA%\ppapd` がない | ブラウザがデーモンを起動する | フォルダー、データベース、HMAC の鍵を作る | S-6 | `The_key_is_made_on_first_use_and_the_same_key_is_read_afterwards`（鍵だけ） | 合う。HMAC の鍵を作ることはテストで確かめた。起動時にフォルダーとデータベースを作ることはコードを読んだだけ |
 | A5 | `rules.yaml` をまだ作っていない | 利用者がメールを開く | 配送されず、`rules.yaml` が要ることを知らされる | 推測 | `When_rules_yaml_cannot_be_read_a_message_that_needs_it_is_answered_with_an_error_and_logged`（ファイルがない場合そのもののテストはない） | デーモンは失敗を返してログに書く。利用者に見せる部分は未実装 |
 | A6 | 前回起動したデーモンが ZIP の処理の途中で止まり、作業フォルダーが残っている | ブラウザがデーモンを起動する | 残った作業フォルダーを消す | 推測 | `Starting_removes_the_work_folders_a_daemon_that_stopped_partway_left` | 合う |
 | A7 | HMAC の鍵のファイルが壊れている、または別の Windows アカウントで作ったものである | ブラウザがデーモンを起動する | 鍵が使えないことと直し方を知らされる | 推測 | なし | 違う（読んだだけ）。起動のたびに例外の型だけをログに書いて止まり、利用者が鍵のファイルを消すまで何も配送されない |
@@ -128,7 +128,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 
 | 番号 | Given | When | Then | 出どころ | テスト | 今の動き |
 | --- | --- | --- | --- | --- | --- | --- |
-| I1 | デーモンが ZIP を配送先へコピーしている | 利用者がブラウザを閉じる | 配送先に書きかけのファイルが残らない。次にメールを開くと配送される | F-4.8 | `Starting_removes_the_work_folders_a_daemon_that_stopped_partway_left`（作業フォルダーだけ） | 未確認。ブラウザがコピーの途中でデーモンを止めるか、止めたときに書きかけのファイルが残るかを確かめていない |
+| I1 | デーモンが ZIP を配送先へコピーしている | 利用者がブラウザを閉じる | 配送先に書きかけのファイルが残らない。次にメールを開くと配送される | F-4.8 | `Starting_removes_the_work_folders_a_daemon_that_stopped_partway_left`（作業フォルダーだけ） | 未確認。ブラウザがコピーの途中でデーモンを止めるかは、ブラウザ拡張ができるまで確かめられない。コピーの途中でデーモンを止めたときに配送先に書きかけのファイルが残るかは、まだ確かめていない |
 | I2 | なし | メッセージの途中でブラウザからの入力が切れる | デーモンは理由をログに書いて止まる | 推測 | `Input_ending_inside_a_message_stops_the_loop_and_is_logged` | 合う |
 | I3 | Chrome と Edge、または 2 つのプロファイルで Outlook を開いていて、デーモンが 2 つ動いている | 両方で同じメールを開く | ファイルは 1 つだけ配送され、どちらの一覧でも配送済になる | 推測 | `Starting_keeps_the_work_folder_another_daemon_is_using`（作業フォルダーだけ） | 未確認。2 つのデーモンが同じデータベースに同時に書く場合を確かめていない |
 | I4 | 2 台の PC が同じ共有フォルダーを配送先にしている | 両方の PC で同じメールを開く | 同じ中身のファイルは増えない | F-6.3 | `Given_another_pc_delivered_a_file_to_a_shared_folder_when_this_pc_gets_the_same_file_of_the_same_mail_then_the_folder_gains_nothing`、`Given_another_pc_delivered_a_zip_to_a_shared_folder_when_this_pc_gets_the_same_zip_of_the_same_mail_then_the_folder_gains_nothing`、`Given_another_pc_delivered_an_encrypted_zip_to_a_shared_folder_when_this_pc_opens_the_same_two_mails_then_the_folder_gains_nothing` | 合う。配送状態は PC ごとに持つ |
@@ -140,8 +140,8 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | 番号 | Given | When | Then | 出どころ | テスト | 今の動き |
 | --- | --- | --- | --- | --- | --- | --- |
 | J1 | ZIP が待機中である | デーモンが記録してから 24 時間たつ | 待機の記録が消える。ZIP はダウンロードフォルダーに残る | F-3.2 | `A_zip_record_kept_more_than_24_hours_is_dropped` | 合う |
-| J2 | パスワード候補が待機中である | デーモンが記録してから 24 時間たつ | 候補が消える | F-3.6 | `Records_kept_more_than_24_hours_are_purged_however_recently_their_mail_was_received` | 合う |
-| J3 | パスワード候補が待機中である | 利用者がブラウザを閉じ、24 時間より長く開かない | デーモンが記録してから 24 時間たったら候補がディスクから消える | F-3.6 | なし | 違う（読んだだけ）。デーモンは動いていないので、次にブラウザがデーモンを起動して最初のメッセージが届くまで、暗号化した候補がディスクに残る |
+| J2 | パスワード候補が待機中である | デーモンが候補を記録してから 24 時間を超えて動き続け、その間にメッセージが届かない | パスワード候補の記録が消える | F-3.6 | `Given_password_candidates_wait_and_no_message_arrives_when_more_than_24_hours_pass_then_they_are_gone`、`Records_kept_more_than_24_hours_are_purged_however_recently_their_mail_was_received` | 合う。1 分ごとに記録を調べる。メッセージへの応答中はその回を飛ばすが、応答を始めるときにも期限を過ぎた記録を消す。テストでは実際のタイマーを動かしていない |
+| J3 | パスワード候補が待機中である | 利用者がブラウザを閉じ、24 時間より長く開かない | 次にブラウザがデーモンを起動したとき、最初のメッセージを読む前にパスワード候補の記録が消える | F-3.6 | `Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message` | 合う。デーモンが何日止まっていても、次の起動まで記録はデータベースに残る。候補はこの Windows ユーザー用に暗号化されている。F-3.6 にはデーモンの停止中にどうするかは書かれていない。テストで確かめたのは、テーブルに記録が残っていないことだけ |
 | J4 | 待機の記録が 24 時間で消えた | ZIP のメールとパスワードのメールを開き直す | 配送される | 推測 | なし | 合う（読んだだけ） |
 
 ## ブラウザ拡張の操作

@@ -900,8 +900,8 @@
     "name": "table of user actions states a keep time in row J2 the code does not have",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "docs/USER-ACTIONS.md",
-    "old": "| パスワード候補が待機中である | デーモンが記録してから 24 時間たつ",
-    "new": "| パスワード候補が待機中である | デーモンが記録してから 23 時間たつ",
+    "old": "| パスワード候補が待機中である | デーモンが候補を記録してから 24 時間を超えて",
+    "new": "| パスワード候補が待機中である | デーモンが候補を記録してから 23 時間を超えて",
     "expects": [
       "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
     ]
@@ -912,16 +912,6 @@
     "file": "docs/USER-ACTIONS.md",
     "old": "ブラウザを閉じ、24 時間より長く",
     "new": "ブラウザを閉じ、23 時間より長く",
-    "expects": [
-      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
-    ]
-  },
-  {
-    "name": "table of user actions states a keep time in row J3 the code does not have",
-    "project": "src/Ppapd.Daemon.Tests",
-    "file": "docs/USER-ACTIONS.md",
-    "old": "デーモンが記録してから 24 時間たったら",
-    "new": "デーモンが記録してから 23 時間たったら",
     "expects": [
       "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
     ]
