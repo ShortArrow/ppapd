@@ -1297,7 +1297,10 @@
     "old": "DELETE FROM waiting_zips WHERE recorded < $cutoff",
     "new": "DELETE FROM waiting_zips WHERE recorded < $cutoff AND 1 = 0",
     "expects": [
-      "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again"
+      "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again",
+      "Given_a_zip_waits_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays",
+      "Given_no_candidate_opened_a_zip_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays",
+      "Given_a_zip_changed_while_it_waited_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays"
     ]
   },
   {

@@ -672,6 +672,45 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_a_zip_waits_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays()
+    {
+        var path = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        var before = Status("<m1@example.co.jp>");
+
+        TheTimerLooksWhileTheClockReads(now.AddDays(1).AddMinutes(1));
+
+        Assert.Equal((DeliveryState.Waiting, DeliveryState.None, true), (before, Status("<m1@example.co.jp>"), File.Exists(path)));
+    }
+
+    [Fact]
+    public void Given_no_candidate_opened_a_zip_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays()
+    {
+        var path = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        Handler.Handle(PasswordMail(passwords: ["not-the-password"]));
+        var before = Status("<m1@example.co.jp>");
+
+        TheTimerLooksWhileTheClockReads(now.AddDays(1).AddMinutes(1));
+
+        Assert.Equal((DeliveryState.ExtractFailed, DeliveryState.None, true), (before, Status("<m1@example.co.jp>"), File.Exists(path)));
+    }
+
+    [Fact]
+    public void Given_a_zip_changed_while_it_waited_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays()
+    {
+        var path = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        File.AppendAllText(path, "tampered");
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        var before = Status("<m1@example.co.jp>");
+
+        TheTimerLooksWhileTheClockReads(now.AddDays(1).AddMinutes(1));
+
+        Assert.Equal((DeliveryState.Mismatch, DeliveryState.None, true), (before, Status("<m1@example.co.jp>"), File.Exists(path)));
+    }
+
+    [Fact]
     public void Given_a_zip_still_waits_after_its_password_mail_was_used_for_another_zip_when_a_password_mail_not_yet_used_comes_then_the_zip_is_delivered()
     {
         var first = SaveEncryptedZip();
