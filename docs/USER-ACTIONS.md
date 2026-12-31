@@ -28,7 +28,7 @@
 | A6 | 前回起動したデーモンが ZIP の処理の途中で止まり、作業フォルダーが残っている | ブラウザがデーモンを起動する | 残った作業フォルダーを消す | 推測 | `Starting_removes_the_work_folders_a_daemon_that_stopped_partway_left` | 合う |
 | A7 | HMAC の鍵のファイルが壊れている、または別の Windows アカウントで作ったものである | ブラウザがデーモンを起動する | 鍵が使えないことと直し方を知らされる | 推測 | なし | 違う（読んだだけ）。起動のたびに例外の型だけをログに書いて止まり、利用者が鍵のファイルを消すまで何も配送されない |
 | A8 | データベースのファイルが、開けないほど壊れている | ブラウザがデーモンを起動する | データベースが使えないことと直し方を知らされる | 推測 | なし | 違う（読んだだけ）。A7 と同じく、起動のたびに止まる |
-| A9 | 利用者がデータベースのファイルを消した | 配送済みのメールを開き直す | 空のデータベースが作られる。同じ中身のファイルは配送先に増えない | F-6.3 | `A_file_another_mail_already_delivered_with_the_same_content_is_not_copied_again`（別のメールの場合） | 合う（読んだだけ） |
+| A9 | 利用者がデータベースのファイルを消した | 配送済みのメールを開き直す | 空のデータベースが作られる。同じ中身のファイルは配送先に増えない | F-6.3 | `Given_the_user_deleted_the_database_after_a_delivery_when_the_same_file_of_the_same_mail_arrives_then_the_folder_gains_nothing_and_the_mail_is_delivered` | 合う。テストでは、すべてのテーブルが空かどうかまでは確かめていない |
 
 ## 添付とダウンロードの配送
 

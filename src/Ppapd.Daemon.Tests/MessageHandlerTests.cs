@@ -176,6 +176,21 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_the_user_deleted_the_database_after_a_delivery_when_the_same_file_of_the_same_mail_arrives_then_the_folder_gains_nothing_and_the_mail_is_delivered()
+    {
+        var path = SaveDownload("図面.pdf", "pdf\n");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        var startedAgain = StartedAgainWithoutItsDatabase();
+        var remembered = startedAgain.Handle(Request("status", ("messageIds", new JsonArray("<m1@example.co.jp>"))));
+        Assert.Equal("none", (string)remembered["states"]!["<m1@example.co.jp>"]!);
+
+        var reply = startedAgain.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal(["図面.pdf"], DeliveredFiles());
+        Assert.Equal("delivered", (string)reply["state"]!);
+    }
+
+    [Fact]
     public void Given_only_a_numbered_file_holds_the_same_content_when_another_mail_brings_the_file_then_the_folder_gains_nothing_and_the_mail_is_delivered()
     {
         var path = SaveDownload("図面.pdf", "pdf\n");
@@ -782,6 +797,24 @@ public sealed class MessageHandlerTests : IDisposable
         return new MessageHandler(
             settings, itsLedger, itsStore, SenderHashes.LoadOrCreate(Path.Combine(home.FullName, "hmac.key")),
             new WorkFolders(home.CreateSubdirectory("work")), () => now, revealed.Add, log.Add);
+    }
+
+    /// <summary>This daemon after the user deleted its database: the same key, folders and rules, and a database made anew at the same place.</summary>
+    private MessageHandler StartedAgainWithoutItsDatabase()
+    {
+        ledger.Dispose();
+        store.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        foreach (var left in temp.EnumerateFiles("ppapd.db*"))
+        {
+            left.Delete();
+        }
+        var database = Path.Combine(temp.FullName, "ppapd.db");
+        var itsLedger = new DeliveryLedger(database);
+        var itsStore = new PairingStore(database);
+        ofAnotherPc.AddRange([itsLedger, itsStore]);
+        return new MessageHandler(
+            settings, itsLedger, itsStore, hashes, new WorkFolders(temp.CreateSubdirectory("work")), () => now, revealed.Add, log.Add);
     }
 
     private string[] DeliveredFiles() =>
