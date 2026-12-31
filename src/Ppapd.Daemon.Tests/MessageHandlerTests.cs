@@ -105,8 +105,8 @@ public sealed class MessageHandlerTests : IDisposable
 
         var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
 
+        Assert.Empty(DeliveredFiles());
         Assert.Equal("delivered", (string)reply["state"]!);
-        Assert.Empty(DeliveryFolder.EnumerateFiles());
         Assert.Single(ledger.DeliveriesOf("<m1@example.co.jp>"));
     }
 
