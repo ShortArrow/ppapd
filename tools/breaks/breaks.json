@@ -1010,7 +1010,7 @@
     "name": "file another writer still holds compared at once",
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
-    "old": "!OnceWritten(candidate, patience ?? PatienceWithAWriter).Exists",
+    "old": "!OnceWritten(candidate, patience ?? PatienceWithAWriter, pause).Exists",
     "new": "!candidate.Exists",
     "expects": [
       "Given_another_writer_has_made_the_file_and_is_still_writing_it_when_the_same_file_is_placed_then_the_folder_ends_with_one_file"
@@ -1050,8 +1050,8 @@
     "name": "file removed by its writer while waited for is compared all the same",
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
-    "old": "if (!OnceWritten(candidate, patience ?? PatienceWithAWriter).Exists)",
-    "new": "if (OnceWritten(candidate, patience ?? PatienceWithAWriter).Name.Length == 0)",
+    "old": "if (!OnceWritten(candidate, patience ?? PatienceWithAWriter, pause).Exists)",
+    "new": "if (OnceWritten(candidate, patience ?? PatienceWithAWriter, pause).Name.Length == 0)",
     "expects": [
       "Given_another_writer_has_made_the_file_and_then_removes_it_when_the_same_file_is_placed_then_it_takes_the_name_without_a_number"
     ]
@@ -1081,7 +1081,7 @@
     "project": "src/Ppapd.ZipExtraction.Tests",
     "file": "src/Ppapd.ZipExtraction/NumberedCopy.cs",
     "old": "if (SameIfReadable(isSame, next))",
-    "new": "if (SameIfReadable(isSame, OnceWritten(next, patience ?? PatienceWithAWriter)))",
+    "new": "if (SameIfReadable(isSame, OnceWritten(next, patience ?? PatienceWithAWriter, pause)))",
     "expects": [
       "Given_the_name_is_free_and_another_program_holds_a_numbered_file_of_the_same_length_when_the_file_is_placed_then_it_is_copied_without_waiting"
     ]

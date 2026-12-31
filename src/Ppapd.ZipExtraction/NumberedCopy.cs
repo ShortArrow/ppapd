@@ -12,7 +12,14 @@ public static class NumberedCopy
     /// <param name="isSame">Whether a file already in the folder holds what <paramref name="source"/> holds.</param>
     /// <param name="patience">How long a file another writer still holds is waited for; <see cref="PatienceWithAWriter"/> when left out.</param>
     /// <returns>The file written, or the one found the same, told apart by <see cref="CopyOutcome.Copied"/>.</returns>
-    public static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame, TimeSpan? patience = null)
+    public static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame, TimeSpan? patience = null) =>
+        To(source, target, isSame, patience, Thread.Sleep);
+
+    /// <summary>
+    /// <see cref="To(FileInfo, FileInfo, Func{FileInfo, bool}, TimeSpan?)"/>, with <paramref name="pause"/> called for each
+    /// stretch it lets pass while another writer holds a file, so a test can let that writer finish at that moment.
+    /// </summary>
+    internal static CopyOutcome To(FileInfo source, FileInfo target, Func<FileInfo, bool> isSame, TimeSpan? patience, Action<TimeSpan> pause)
     {
         for (var number = 0; ; number++)
         {
@@ -21,7 +28,7 @@ public static class NumberedCopy
             {
                 if (candidate.Exists)
                 {
-                    if (!OnceWritten(candidate, patience ?? PatienceWithAWriter).Exists)
+                    if (!OnceWritten(candidate, patience ?? PatienceWithAWriter, pause).Exists)
                     {
                         // Its writer removed it while it was waited for; look at this name again.
                         number--;
@@ -86,7 +93,7 @@ public static class NumberedCopy
     /// <paramref name="file"/> as it is once no other writer holds it, waiting at most <paramref name="patience"/>:
     /// a file another daemon has just made shows no content yet, and compared at once would count as a different file (F-6.3).
     /// </summary>
-    private static FileInfo OnceWritten(FileInfo file, TimeSpan patience)
+    private static FileInfo OnceWritten(FileInfo file, TimeSpan patience, Action<TimeSpan> pause)
     {
         const int sharingViolation = unchecked((int)0x80070020);
         var waited = System.Diagnostics.Stopwatch.StartNew();
@@ -101,7 +108,7 @@ public static class NumberedCopy
             }
             catch (IOException e) when (e.HResult == sharingViolation && waited.Elapsed < patience)
             {
-                Thread.Sleep(TimeSpan.FromMilliseconds(100));
+                pause(TimeSpan.FromMilliseconds(100));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
