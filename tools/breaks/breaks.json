@@ -1276,7 +1276,8 @@
     "old": "if (zips.Count == 0)",
     "new": "if (zips.Count >= 0)",
     "expects": [
-      "Given_password_candidates_were_deleted_while_the_clock_ran_a_day_ahead_when_the_zip_mail_is_opened_and_the_password_mail_comes_again_then_the_zip_is_delivered"
+      "Given_password_candidates_were_deleted_while_the_clock_ran_a_day_ahead_when_the_zip_mail_is_opened_and_the_password_mail_comes_again_then_the_zip_is_delivered",
+      "Given_a_zip_still_waits_after_its_password_mail_was_used_for_another_zip_when_a_password_mail_not_yet_used_comes_then_the_zip_is_delivered"
     ]
   },
   {
@@ -1308,6 +1309,27 @@
     "expects": [
       "Given_two_zips_wait_for_one_password_mail_and_the_record_of_one_was_deleted_while_the_clock_ran_ahead_when_the_password_mail_and_then_that_zip_mail_come_then_that_zip_still_waits",
       "Given_two_zips_wait_for_one_password_mail_and_both_records_were_deleted_while_the_clock_ran_a_day_ahead_when_the_three_mails_come_again_then_the_zip_that_comes_second_still_waits"
+    ]
+  },
+  {
+    "name": "one password mail opens only the first of the zips that wait for it",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "zips.Select(zip => TryOpen",
+    "new": "zips.Take(1).Select(zip => TryOpen",
+    "expects": [
+      "Given_two_zips_wait_for_one_password_mail_when_the_password_mail_comes_then_both_zips_are_delivered"
+    ]
+  },
+  {
+    "name": "waiting password candidates deleted at exactly their 24 hours",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "DELETE FROM waiting_passwords WHERE recorded < $cutoff",
+    "new": "DELETE FROM waiting_passwords WHERE recorded <= $cutoff",
+    "expects": [
+      "Given_password_candidates_recorded_24_hours_before_when_the_daemon_starts_then_they_still_wait",
+      "Given_password_candidates_wait_and_no_message_arrives_when_24_hours_pass_then_they_still_wait"
     ]
   }
 ]

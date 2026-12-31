@@ -659,6 +659,38 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_two_zips_wait_for_one_password_mail_when_the_password_mail_comes_then_both_zips_are_delivered()
+    {
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", SaveEncryptedZip("ppap-aes256-utf8.zip"))));
+
+        var password = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)password["state"]!);
+        Assert.Equal(DeliveryState.Delivered, Status("<m1@example.co.jp>"));
+        Assert.Equal(DeliveryState.Delivered, Status("<m2@example.co.jp>"));
+    }
+
+    [Fact]
+    public void Given_a_zip_still_waits_after_its_password_mail_was_used_for_another_zip_when_a_password_mail_not_yet_used_comes_then_the_zip_is_delivered()
+    {
+        var first = SaveEncryptedZip();
+        var second = SaveEncryptedZip("ppap-aes256-utf8.zip");
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", first)));
+        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", second)));
+        TheTimerLooksWhileTheClockReads(now.AddDays(1).AddMinutes(1));
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", first)));
+        var stillWaiting = Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", second)));
+
+        var sentAgain = Handler.Handle(PasswordMail(messageId: "<pw2@example.co.jp>", received: Received.AddMinutes(30), passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("waiting", (string)stillWaiting["state"]!);
+        Assert.Equal("delivered", (string)sentAgain["state"]!);
+        Assert.Equal(DeliveryState.Delivered, Status("<m2@example.co.jp>"));
+    }
+
+    [Fact]
     public void A_file_downloaded_while_an_encrypted_zip_of_the_same_mail_waits_is_answered_with_the_state_status_gives()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
