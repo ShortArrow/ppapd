@@ -167,6 +167,8 @@ public sealed class MessageHandlerTests : IDisposable
         var path = SaveDownload("図面.pdf", "pdf\n");
         Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
         var startedAgain = StartedAgainWithoutItsDatabase();
+        var remembered = startedAgain.Handle(Request("status", ("messageIds", new JsonArray("<m1@example.co.jp>"))));
+        Assert.Equal("none", (string)remembered["states"]!["<m1@example.co.jp>"]!);
 
         var reply = startedAgain.Handle(Request("download", ("mail", Mail()), ("path", path)));
 
