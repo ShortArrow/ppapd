@@ -80,6 +80,16 @@
     ]
   },
   {
+    "name": "file other than a zip delivered again",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (ledger.Has(mail.MessageId, sha256))",
+    "new": "if (ledger.Has(mail.MessageId, sha256) && file.Extension.Equals(\".zip\", StringComparison.OrdinalIgnoreCase))",
+    "expects": [
+      "Downloading_the_same_file_of_the_same_mail_again_after_the_user_removed_it_delivers_nothing"
+    ]
+  },
+  {
     "name": "unmarked files of a paired zip not logged",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
