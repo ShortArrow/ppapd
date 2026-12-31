@@ -1268,5 +1268,35 @@
       "The_timer_calls_the_action_again_and_again_until_it_is_disposed",
       "Given_the_started_daemon_holds_waiting_password_candidates_when_more_than_24_hours_pass_without_a_message_then_its_timer_deletes_them"
     ]
+  },
+  {
+    "name": "password mail that comes again is not tried on the waiting zip",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (zips.Count == 0)",
+    "new": "if (zips.Count >= 0)",
+    "expects": [
+      "Given_password_candidates_were_deleted_while_the_clock_ran_a_day_ahead_when_the_zip_mail_is_opened_and_the_password_mail_comes_again_then_the_zip_is_delivered"
+    ]
+  },
+  {
+    "name": "zip mail that comes again is not opened with the waiting candidates",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (waiting.Count == 0)",
+    "new": "if (waiting.Count >= 0)",
+    "expects": [
+      "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again"
+    ]
+  },
+  {
+    "name": "waiting zip records never deleted for their age",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "DELETE FROM waiting_zips WHERE recorded < $cutoff",
+    "new": "DELETE FROM waiting_zips WHERE recorded < $cutoff AND 1 = 0",
+    "expects": [
+      "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again"
+    ]
   }
 ]

@@ -579,6 +579,40 @@ public sealed class MessageHandlerTests : IDisposable
         Assert.False(DeliveryFolder.Exists);
         Assert.Equal(DeliveryState.None, Status("<m1@example.co.jp>"));
     }
+
+    [Fact]
+    public void Given_password_candidates_were_deleted_while_the_clock_ran_a_day_ahead_when_the_zip_mail_is_opened_and_the_password_mail_comes_again_then_the_zip_is_delivered()
+    {
+        Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        TheTimerLooksWhileTheClockReads(now.AddDays(1).AddMinutes(1));
+        var lost = store.StateOf("<pw@example.co.jp>");
+
+        var zip = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        var again = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal(DeliveryState.None, lost);
+        Assert.Equal("waiting", (string)zip["state"]!);
+        Assert.Equal("delivered", (string)again["state"]!);
+        Assert.Equal(SampleFiles, DeliveredFiles());
+    }
+
+    [Fact]
+    public void Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again()
+    {
+        var path = SaveEncryptedZip();
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        TheTimerLooksWhileTheClockReads(now.AddDays(1).AddMinutes(1));
+
+        var password = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+        var deliveredByThePasswordAlone = DeliveryFolder.Exists;
+        var zipAgain = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("waiting", (string)password["state"]!);
+        Assert.False(deliveredByThePasswordAlone);
+        Assert.Equal("delivered", (string)zipAgain["state"]!);
+        Assert.Equal(SampleFiles, DeliveredFiles());
+    }
+
     [Fact]
     public void A_file_downloaded_while_an_encrypted_zip_of_the_same_mail_waits_is_answered_with_the_state_status_gives()
     {
@@ -821,6 +855,24 @@ public sealed class MessageHandlerTests : IDisposable
         DeliveryFolder.EnumerateFiles("*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(DeliveryFolder.FullName, file.FullName).Replace('\\', '/'))
             .Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>
+    /// The daemon's timer looks at the waiting records once while the PC clock reads <paramref name="wrong"/>; the clock
+    /// is then set back to what it read before.
+    /// </summary>
+    private void TheTimerLooksWhileTheClockReads(DateTimeOffset wrong)
+    {
+        var right = now;
+        Action look = () => { };
+        using var expiry = new WaitingRecordsExpiry(store, () => now, log.Add, (_, action) =>
+        {
+            look = action;
+            return new MemoryStream();
+        });
+        now = wrong;
+        look();
+        now = right;
+    }
 
     private DeliveryState Status(string messageId) =>
         Enum.Parse<DeliveryState>((string)Handler.Handle(Request("status", ("messageIds", new JsonArray(messageId))))["states"]![messageId]!, ignoreCase: true);
