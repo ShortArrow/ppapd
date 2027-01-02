@@ -90,6 +90,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | D3 | ZIP のファイルは 1 万個以下で、フォルダーを合わせると 1 万個を超える | その ZIP が届く | テキストファイルを読むと、フォルダーも数に入ることがわかる | F-4.7 | `A_zip_blocked_for_its_size_gets_the_size_notice`、`The_size_notice_tells_that_folders_count_toward_the_ten_thousand_as_the_limit_counts_them` | 合う |
 | D4 | ZIP のエントリが 1 万個を超える | その ZIP が届く | テキストファイルに書いてあることが、起きたことと合っている | 推測 | なし | 違う（読んだだけ）。エントリ数の上限を超えて処理を止めたときは何も展開していないが、テキストファイルには「途中まで展開したファイルは消してあります」と書いてある。この文も要件定義書の「blocked.txt の中身」が定めている |
 | D5 | なし | ZIP がブロックされる | トースト通知が出る | F-4.7 | なし | 未実装 |
+| D6 | 配送先フォルダーはあるが、`<ZIP の名前>.blocked.txt` を書き込めない | ZIP がブロックされる | メールがブロックになり、ZIP のパスと理由、`.blocked.txt` を置けなかったことがログに残る | F-2.4、F-4.3。置けなかったことの記録は推測 | `Given_the_notice_cannot_be_written_when_an_encrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it`、`Given_the_notice_cannot_be_written_when_an_unencrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it` | 合う。あとで書き込めるようになっても、`.blocked.txt` は置かれない |
 
 ## 配送状態と配送先を開く操作
 

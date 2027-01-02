@@ -1387,5 +1387,27 @@
       "Given_the_log_cannot_be_written_when_a_zip_is_blocked_then_the_block_is_recorded_and_the_next_file_is_delivered",
       "Given_the_log_cannot_be_written_when_a_request_fails_then_it_is_answered_with_an_error"
     ]
+  },
+  {
+    "name": "blocked zip whose notice cannot be written not shown as blocked",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
+    "old": "catch (Exception e) when (e is IOException or UnauthorizedAccessException)",
+    "new": "catch (Exception e) when (e is TimeoutException)",
+    "expects": [
+      "Given_the_notice_cannot_be_written_when_an_encrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it",
+      "Given_the_notice_cannot_be_written_when_an_unencrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it"
+    ]
+  },
+  {
+    "name": "missing notice of a blocked zip not logged",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (result.Written.Count == 0)",
+    "new": "if (result.Written.Count < 0)",
+    "expects": [
+      "Given_the_notice_cannot_be_written_when_an_encrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it",
+      "Given_the_notice_cannot_be_written_when_an_unencrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it"
+    ]
   }
 ]

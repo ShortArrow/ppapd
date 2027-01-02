@@ -611,6 +611,35 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_the_notice_cannot_be_written_when_an_encrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it()
+    {
+        var path = SaveEncryptedZip();
+        var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(path)).Replace("readme.txt", "../adm.txt");
+        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(renamed));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, Path.GetFileName(path) + ".blocked.txt"));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("blocked", (string)reply["state"]!);
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("../adm.txt"));
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("notice"));
+    }
+
+    [Fact]
+    public void Given_the_notice_cannot_be_written_when_an_unencrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it()
+    {
+        var path = SaveZip("見積書.zip", "../outside.txt");
+        Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, "見積書.zip.blocked.txt"));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("blocked", (string)reply["state"]!);
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("../outside.txt"));
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("notice"));
+    }
+
+    [Fact]
     public void A_copy_failing_after_the_password_mail_came_first_keeps_its_candidates()
     {
         Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));

@@ -333,7 +333,7 @@ internal sealed class MessageHandler(
         DeliveryOf(mail.MessageId, sha256, folder, LogProblems(zip, ZipDelivery.Deliver(zip, folder, password: null, work, applyMark)));
 
     /// <summary>
-    /// Logs why <paramref name="zip"/> was blocked (F-4.3, F-4.6), or how many of its files could not take its internet mark (F-4.9).
+    /// Logs why <paramref name="zip"/> was blocked (F-4.3, F-4.6) and whether its notice is missing, or how many of its files could not take its internet mark (F-4.9).
     /// </summary>
     private ZipDeliveryResult LogProblems(FileInfo zip, ZipDeliveryResult result)
     {
@@ -341,6 +341,10 @@ internal sealed class MessageHandler(
         {
             var entry = result.BlockedEntry is { } name ? $", entry {OnOneLine(name)}" : string.Empty;
             Log($"Blocked {zip.FullName}: {reason}{entry}");
+            if (result.Written.Count == 0)
+            {
+                Log($"The notice of {zip.FullName} could not be written to its delivery folder.");
+            }
         }
         if (result.Unmarked.Count > 0)
         {

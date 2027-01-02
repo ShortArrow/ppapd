@@ -12,7 +12,7 @@ public static class ZipDelivery
     /// Each file copied there, the repacked ZIP included, takes the internet mark of <paramref name="zip"/>, or none when
     /// it has none, in place of any mark an entry wrote (F-4.9); a file that could not take it is named in the result.
     /// When the ZIP is blocked (F-4.3, F-4.6), writes only
-    /// <c>&lt;ZIP name&gt;.blocked.txt</c> there (F-4.7), which takes no mark.
+    /// <c>&lt;ZIP name&gt;.blocked.txt</c> there (F-4.7), which takes no mark; when that cannot be written, the result names no file.
     /// The work folder is deleted in every case.
     /// </summary>
     /// <param name="zip">The ZIP in the download folder.</param>
@@ -34,8 +34,8 @@ public static class ZipDelivery
         using var folder = work.Create();
         if (Prepare(zip, folder, password) is { } block)
         {
-            BlockedNotice.Write(destination, zip.Name, block.Reason);
-            return new ZipDeliveryResult(block.Reason, [zip.Name + ".blocked.txt"], [], [], block.EntryName);
+            IReadOnlyList<string> written = CouldWriteNotice(destination, zip.Name, block.Reason) ? [zip.Name + ".blocked.txt"] : [];
+            return new ZipDeliveryResult(block.Reason, written, [], [], block.EntryName);
         }
         List<CopyOutcome> outcomes;
         try
@@ -53,6 +53,19 @@ public static class ZipDelivery
             copied.Select(file => RelativeName(file, destination)).ToList(),
             outcomes.Where(outcome => !outcome.Copied).Select(outcome => RelativeName(outcome.File, destination)).ToList(),
             copied.Where(file => !applyMark(file, mark)).Select(file => RelativeName(file, destination)).ToList());
+    }
+
+    private static bool CouldWriteNotice(DirectoryInfo destination, string zipName, BlockReason reason)
+    {
+        try
+        {
+            BlockedNotice.Write(destination, zipName, reason);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static string RelativeName(FileInfo file, DirectoryInfo destination) =>
@@ -200,7 +213,7 @@ public static class ZipDelivery
 
 /// <summary>What <see cref="ZipDelivery.Deliver"/> did, names relative to the delivery folder with <c>/</c> between folders.</summary>
 /// <param name="Blocked">Why the ZIP was blocked, or <c>null</c> when it was delivered.</param>
-/// <param name="Written">The files written, the notice alone when blocked.</param>
+/// <param name="Written">The files written; when blocked, the notice alone, or nothing when it could not be written.</param>
 /// <param name="Found">The files not written because the same content was already there under these names (F-6.3).</param>
 /// <param name="Unmarked">The files of <paramref name="Written"/> that could not take the mark of the ZIP (F-4.9).</param>
 /// <param name="BlockedEntry">The name of the entry a <see cref="BlockReason.ZipSlip"/> ZIP was blocked for, as the sender wrote it: for the error log only (F-4.3).</param>
