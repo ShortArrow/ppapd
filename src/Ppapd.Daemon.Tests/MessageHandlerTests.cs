@@ -626,6 +626,25 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_two_zips_wait_and_the_notice_of_the_newer_cannot_be_written_when_their_password_mail_arrives_then_the_older_is_delivered()
+    {
+        var older = SaveEncryptedZip();
+        var newer = Path.Combine(downloads.FullName, "stopped.zip");
+        var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(older)).Replace("readme.txt", "../adm.txt");
+        File.WriteAllBytes(newer, Encoding.Latin1.GetBytes(renamed));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", older)));
+        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>", received: Received.AddSeconds(30))), ("path", newer)));
+        Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, "stopped.zip.blocked.txt"));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.False((bool)reply["ok"]!);
+        var states = Handler.Handle(Request("status", ("messageIds", new JsonArray("<m1@example.co.jp>", "<m2@example.co.jp>"))))["states"]!;
+        Assert.Equal("delivered", (string)states["<m1@example.co.jp>"]!);
+        Assert.Equal("waiting", (string)states["<m2@example.co.jp>"]!);
+    }
+
+    [Fact]
     public void A_copy_failing_after_the_password_mail_came_first_keeps_its_candidates()
     {
         Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));

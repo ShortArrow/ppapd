@@ -91,6 +91,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | D4 | ZIP のエントリが 1 万個を超える | その ZIP が届く | テキストファイルに書いてあることが、起きたことと合っている | 推測 | なし | 違う（読んだだけ）。エントリ数の上限を超えて処理を止めたときは何も展開していないが、テキストファイルには「途中まで展開したファイルは消してあります」と書いてある。この文も要件定義書の「blocked.txt の中身」が定めている |
 | D5 | なし | ZIP がブロックされる | トースト通知が出る | F-4.7 | なし | 未実装 |
 | D6 | パスワード付きの ZIP に、決められたフォルダーの外へ書き出す名前のエントリがあり、ZIP は待機中である。配送先には書き込めない | パスワードのメールを開く | 失敗が返り、ZIP は解凍失敗にならず、待機中のまま残る | 推測 | `Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_it_is_an_error_and_the_zip_still_waits` | 合う。止めた ZIP のパスと理由はログに残らず、失敗の種類だけが残る |
+| D7 | D6 の ZIP のほかに、同じパスワードで開ける ZIP が待機中である | パスワードのメールを開く | D6 の ZIP は待機中のまま残り、もう片方の ZIP は配送される | 推測 | `Given_two_zips_wait_and_the_notice_of_the_newer_cannot_be_written_when_their_password_mail_arrives_then_the_older_is_delivered` | 合う |
 
 ## 配送状態と配送先を開く操作
 

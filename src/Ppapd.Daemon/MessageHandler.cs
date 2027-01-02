@@ -182,7 +182,27 @@ internal sealed class MessageHandler(
             store.AddPasswords(key, tried, now());
             return DeliveryState.Waiting;
         }
-        return DeliveryStates.MostPressing(zips.Select(zip => TryOpen(zip, tried, _ => [mail.MessageId])));
+        return DeliveryStates.MostPressing(OpenEach(zips, zip => TryOpen(zip, tried, _ => [mail.MessageId])));
+    }
+
+    /// <summary>Opens every one of <paramref name="zips"/>, so that one that cannot be delivered does not keep the others from it.</summary>
+    /// <exception cref="DeliveryCopyException">What the first ZIP to fail threw, once all of them were tried.</exception>
+    private static List<DeliveryState> OpenEach(IReadOnlyList<WaitingZip> zips, Func<WaitingZip, DeliveryState> open)
+    {
+        var states = new List<DeliveryState>();
+        DeliveryCopyException? failure = null;
+        foreach (var zip in zips)
+        {
+            try
+            {
+                states.Add(open(zip));
+            }
+            catch (DeliveryCopyException e)
+            {
+                failure ??= e;
+            }
+        }
+        return failure is null ? states : throw failure;
     }
 
     /// <summary>

@@ -1318,8 +1318,8 @@
     "name": "one password mail opens only the first of the zips that wait for it",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
-    "old": "zips.Select(zip => TryOpen",
-    "new": "zips.Take(1).Select(zip => TryOpen",
+    "old": "OpenEach(zips, zip => TryOpen",
+    "new": "OpenEach([.. zips.Take(1)], zip => TryOpen",
     "expects": [
       "Given_two_zips_wait_for_one_password_mail_when_the_password_mail_comes_then_both_zips_are_delivered"
     ]
@@ -1396,6 +1396,16 @@
     "new": "BlockedNotice.Write(destination, zip.Name, block.Reason);\n            }\n            catch (Exception e) when (zip.Name.Length < 0)",
     "expects": [
       "Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_it_is_an_error_and_the_zip_still_waits"
+    ]
+  },
+  {
+    "name": "zip that cannot be delivered keeps the others from being opened",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "failure ??= e;",
+    "new": "failure ??= e; break;",
+    "expects": [
+      "Given_two_zips_wait_and_the_notice_of_the_newer_cannot_be_written_when_their_password_mail_arrives_then_the_older_is_delivered"
     ]
   }
 ]
