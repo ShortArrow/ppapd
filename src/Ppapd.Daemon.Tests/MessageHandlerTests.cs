@@ -611,6 +611,21 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_it_is_an_error_and_the_zip_still_waits()
+    {
+        var path = SaveEncryptedZip();
+        var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(path)).Replace("readme.txt", "../adm.txt");
+        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(renamed));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+        Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, Path.GetFileName(path) + ".blocked.txt"));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.False((bool)reply["ok"]!);
+        Assert.Equal(DeliveryState.Waiting, store.StateOf("<m1@example.co.jp>"));
+    }
+
+    [Fact]
     public void A_copy_failing_after_the_password_mail_came_first_keeps_its_candidates()
     {
         Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));

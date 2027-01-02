@@ -205,7 +205,7 @@ internal sealed class MessageHandler(
     /// is not a wrong password: it is thrown, and the ZIP keeps waiting. Any other failure of a try counts as a wrong password.
     /// </summary>
     /// <param name="mailsHolding">The password mails a candidate came from; those of the candidate that opens the ZIP are recorded as having opened it (F-6.4).</param>
-    /// <exception cref="DeliveryCopyException">The ZIP opened but copying into its delivery folder failed.</exception>
+    /// <exception cref="DeliveryCopyException">The ZIP opened but copying into its delivery folder failed, or it was blocked and its notice could not be written there.</exception>
     private DeliveryState TryOpen(WaitingZip zip, IReadOnlyList<string> candidates, Func<string, IEnumerable<string>> mailsHolding)
     {
         FileInfo file;

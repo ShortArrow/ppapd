@@ -27,6 +27,7 @@ public static class ZipDelivery
     /// </exception>
     /// <exception cref="DeliveryCopyException">
     /// The ZIP opened but copying into <paramref name="destination"/> failed; what was copied has been removed (F-4.8).
+    /// Also thrown when the ZIP was blocked and its notice could not be written there.
     /// </exception>
     public static ZipDeliveryResult Deliver(FileInfo zip, DirectoryInfo destination, string? password, WorkFolders work, Func<FileInfo, byte[]?, bool>? applyMark = null)
     {
@@ -34,7 +35,14 @@ public static class ZipDelivery
         using var folder = work.Create();
         if (Prepare(zip, folder, password) is { } block)
         {
-            BlockedNotice.Write(destination, zip.Name, block.Reason);
+            try
+            {
+                BlockedNotice.Write(destination, zip.Name, block.Reason);
+            }
+            catch (Exception e)
+            {
+                throw new DeliveryCopyException(e);
+            }
             return new ZipDeliveryResult(block.Reason, [zip.Name + ".blocked.txt"], [], [], block.EntryName);
         }
         List<CopyOutcome> outcomes;
@@ -207,5 +215,5 @@ public static class ZipDelivery
 public sealed record ZipDeliveryResult(
     BlockReason? Blocked, IReadOnlyList<string> Written, IReadOnlyList<string> Found, IReadOnlyList<string> Unmarked, string? BlockedEntry = null);
 
-/// <summary>A ZIP that opened could not be copied into its delivery folder; told apart from a wrong password (docs/PRD.md, F-3.5).</summary>
+/// <summary>A ZIP that opened could not be copied into its delivery folder, nor the notice of a blocked one written there; told apart from a wrong password (docs/PRD.md, F-3.5).</summary>
 public sealed class DeliveryCopyException(Exception inner) : IOException("Copying into the delivery folder failed.", inner);
