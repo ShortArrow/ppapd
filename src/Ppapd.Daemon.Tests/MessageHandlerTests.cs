@@ -264,6 +264,57 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void A_zip_blocked_for_zip_slip_is_logged_with_its_path_and_the_name_of_the_entry()
+    {
+        var path = SaveZip("見積書.zip", "readme.txt", "../外.txt");
+
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var line = Assert.Single(log);
+        Assert.Contains(path, line);
+        Assert.Contains("../外.txt", line);
+    }
+
+    [Fact]
+    public void An_encrypted_zip_blocked_for_zip_slip_is_logged_with_its_path_and_the_name_of_the_entry()
+    {
+        var path = SaveEncryptedZip();
+        var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(path)).Replace("readme.txt", "../adm.txt");
+        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(renamed));
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("blocked", (string)reply["state"]!);
+        var line = Assert.Single(log);
+        Assert.Contains(path, line);
+        Assert.Contains("../adm.txt", line);
+    }
+
+    [Fact]
+    public void Given_an_entry_name_holding_line_breaks_when_its_zip_is_blocked_then_the_log_gains_one_line()
+    {
+        var path = SaveZip("見積書.zip", "../a\r\n2027-01-01T00:00:00 forged\u2028line\u0085end.txt");
+
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var line = Assert.Single(log);
+        Assert.Contains("forged", line);
+        Assert.DoesNotContain(line, c => char.IsControl(c) || c is '\u2028' or '\u2029');
+    }
+
+    [Fact]
+    public void A_zip_blocked_for_its_size_is_logged_with_its_path()
+    {
+        var path = SaveZip("一式.zip", [.. Enumerable.Range(0, 10_001).Select(i => $"{i}.txt")]);
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("blocked", (string)reply["state"]!);
+        Assert.Contains(path, Assert.Single(log));
+    }
+
+    [Fact]
     public void A_download_outside_the_download_folder_is_refused_and_nothing_is_delivered()
     {
         var outside = Path.Combine(temp.FullName, "secret.txt");

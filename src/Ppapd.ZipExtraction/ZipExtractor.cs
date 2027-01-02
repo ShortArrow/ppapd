@@ -50,9 +50,9 @@ public static class ZipExtractor
         {
             throw new ZipTooLargeException();
         }
-        if (entries.Any(entry => IsZipSlip(entry.Key ?? string.Empty, destination)))
+        if (entries.Select(entry => entry.Key ?? string.Empty).FirstOrDefault(name => IsZipSlip(name, destination)) is { } outside)
         {
-            throw new ZipSlipException();
+            throw new ZipSlipException(outside);
         }
 
         var created = new List<FileSystemInfo>();

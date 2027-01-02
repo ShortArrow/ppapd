@@ -93,7 +93,7 @@
     "name": "unmarked files of a paired zip not logged",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
-    "old": "folder, LogUnmarked(result)));",
+    "old": "folder, LogProblems(file, result)));",
     "new": "folder, result));",
     "expects": [
       "An_encrypted_zip_whose_files_cannot_take_the_internet_mark_is_still_delivered_and_the_failure_is_logged"
@@ -1353,6 +1353,28 @@
     "new": "store.RemoveZip(zip.Mail.MessageId, zip.Sha256); file.Delete();",
     "expects": [
       "An_encrypted_zip_opened_and_delivered_stays_in_the_download_folder_as_it_was"
+    ]
+  },
+  {
+    "name": "blocked zip not logged",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "log($\"Blocked {zip.FullName}: {reason}{entry}\");",
+    "new": "",
+    "expects": [
+      "A_zip_blocked_for_zip_slip_is_logged_with_its_path_and_the_name_of_the_entry",
+      "An_encrypted_zip_blocked_for_zip_slip_is_logged_with_its_path_and_the_name_of_the_entry",
+      "A_zip_blocked_for_its_size_is_logged_with_its_path"
+    ]
+  },
+  {
+    "name": "entry name of a blocked zip logged as the sender wrote it",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "entry {OnOneLine(name)}",
+    "new": "entry {name}",
+    "expects": [
+      "Given_an_entry_name_holding_line_breaks_when_its_zip_is_blocked_then_the_log_gains_one_line"
     ]
   }
 ]
