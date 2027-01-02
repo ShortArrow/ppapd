@@ -27,8 +27,8 @@ public static class ZipDelivery
     /// </exception>
     /// <exception cref="DeliveryCopyException">
     /// The ZIP opened but copying into <paramref name="destination"/> failed; what was copied has been removed (F-4.8).
-    /// Also thrown when the ZIP was blocked and its notice could not be written there.
     /// </exception>
+    /// <exception cref="BlockedNoticeException">The ZIP was blocked and its notice could not be written.</exception>
     public static ZipDeliveryResult Deliver(FileInfo zip, DirectoryInfo destination, string? password, WorkFolders work, Func<FileInfo, byte[]?, bool>? applyMark = null)
     {
         applyMark ??= ZoneMark.Apply;
@@ -41,7 +41,7 @@ public static class ZipDelivery
             }
             catch (Exception e)
             {
-                throw new DeliveryCopyException(e);
+                throw new BlockedNoticeException(block.Reason, block.EntryName, e);
             }
             return new ZipDeliveryResult(block.Reason, [zip.Name + ".blocked.txt"], [], [], block.EntryName);
         }
@@ -215,5 +215,18 @@ public static class ZipDelivery
 public sealed record ZipDeliveryResult(
     BlockReason? Blocked, IReadOnlyList<string> Written, IReadOnlyList<string> Found, IReadOnlyList<string> Unmarked, string? BlockedEntry = null);
 
-/// <summary>A ZIP that opened could not be copied into its delivery folder, nor the notice of a blocked one written there; told apart from a wrong password (docs/PRD.md, F-3.5).</summary>
+/// <summary>A ZIP was blocked but the notice that tells the user so (docs/PRD.md, F-4.7) could not be written; told apart from a wrong password.</summary>
+/// <param name="reason">Why the ZIP was blocked.</param>
+/// <param name="entryName">As <see cref="ZipDeliveryResult.BlockedEntry"/>.</param>
+/// <param name="inner">Why the notice could not be written.</param>
+public sealed class BlockedNoticeException(BlockReason reason, string? entryName, Exception inner) : IOException("The notice of a blocked ZIP could not be written.", inner)
+{
+    /// <summary>Why the ZIP was blocked.</summary>
+    public BlockReason Reason { get; } = reason;
+
+    /// <summary>As <see cref="ZipDeliveryResult.BlockedEntry"/>.</summary>
+    public string? EntryName { get; } = entryName;
+}
+
+/// <summary>A ZIP that opened could not be copied into its delivery folder; told apart from a wrong password (docs/PRD.md, F-3.5).</summary>
 public sealed class DeliveryCopyException(Exception inner) : IOException("Copying into the delivery folder failed.", inner);

@@ -1318,8 +1318,8 @@
     "name": "one password mail opens only the first of the zips that wait for it",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
-    "old": "OpenEach(zips, zip => TryOpen",
-    "new": "OpenEach([.. zips.Take(1)], zip => TryOpen",
+    "old": "zips.Select(zip => TryOpen",
+    "new": "zips.Take(1).Select(zip => TryOpen",
     "expects": [
       "Given_two_zips_wait_for_one_password_mail_when_the_password_mail_comes_then_both_zips_are_delivered"
     ]
@@ -1391,21 +1391,31 @@
   {
     "name": "notice of a blocked zip that cannot be written taken for a wrong password",
     "project": "src/Ppapd.Daemon.Tests",
-    "file": "src/Ppapd.ZipExtraction/ZipDelivery.cs",
-    "old": "BlockedNotice.Write(destination, zip.Name, block.Reason);\n            }\n            catch (Exception e)",
-    "new": "BlockedNotice.Write(destination, zip.Name, block.Reason);\n            }\n            catch (Exception e) when (zip.Name.Length < 0)",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "            catch (BlockedNoticeException e)\n            {",
+    "new": "            catch (BlockedNoticeException e) when (e.Message.Length < 0)\n            {",
     "expects": [
-      "Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_it_is_an_error_and_the_zip_still_waits"
+      "Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_the_zip_still_waits_and_its_path_and_reason_are_logged"
     ]
   },
   {
-    "name": "zip that cannot be delivered keeps the others from being opened",
+    "name": "blocked zip whose notice cannot be written keeps the others from being opened",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
-    "old": "failure ??= e;",
-    "new": "failure ??= e; break;",
+    "old": "LogBlocked(file, e.Reason, e.EntryName);",
+    "new": "LogBlocked(file, e.Reason, e.EntryName); throw;",
     "expects": [
       "Given_two_zips_wait_and_the_notice_of_the_newer_cannot_be_written_when_their_password_mail_arrives_then_the_older_is_delivered"
+    ]
+  },
+  {
+    "name": "blocked unencrypted zip not logged when its notice cannot be written",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "LogBlocked(zip, e.Reason, e.EntryName);",
+    "new": "",
+    "expects": [
+      "Given_the_notice_of_an_unencrypted_zip_cannot_be_written_when_it_is_blocked_then_its_path_and_reason_are_logged"
     ]
   }
 ]

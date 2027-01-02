@@ -611,7 +611,7 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
-    public void Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_it_is_an_error_and_the_zip_still_waits()
+    public void Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_the_zip_still_waits_and_its_path_and_reason_are_logged()
     {
         var path = SaveEncryptedZip();
         var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(path)).Replace("readme.txt", "../adm.txt");
@@ -621,8 +621,23 @@ public sealed class MessageHandlerTests : IDisposable
 
         var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
 
-        Assert.False((bool)reply["ok"]!);
+        Assert.Equal("waiting", (string)reply["state"]!);
         Assert.Equal(DeliveryState.Waiting, store.StateOf("<m1@example.co.jp>"));
+        var line = Assert.Single(log);
+        Assert.Contains(path, line);
+        Assert.Contains("../adm.txt", line);
+    }
+
+    [Fact]
+    public void Given_the_notice_of_an_unencrypted_zip_cannot_be_written_when_it_is_blocked_then_its_path_and_reason_are_logged()
+    {
+        var path = SaveZip("見積書.zip", "../outside.txt");
+        Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, "見積書.zip.blocked.txt"));
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.False((bool)reply["ok"]!);
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("../outside.txt"));
     }
 
     [Fact]
@@ -638,7 +653,7 @@ public sealed class MessageHandlerTests : IDisposable
 
         var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
 
-        Assert.False((bool)reply["ok"]!);
+        Assert.Equal("waiting", (string)reply["state"]!);
         var states = Handler.Handle(Request("status", ("messageIds", new JsonArray("<m1@example.co.jp>", "<m2@example.co.jp>"))))["states"]!;
         Assert.Equal("delivered", (string)states["<m1@example.co.jp>"]!);
         Assert.Equal("waiting", (string)states["<m2@example.co.jp>"]!);
