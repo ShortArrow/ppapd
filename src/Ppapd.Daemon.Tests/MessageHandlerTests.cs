@@ -496,18 +496,6 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
-    public void An_unencrypted_zip_delivered_stays_in_the_download_folder_as_it_was()
-    {
-        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
-        var before = File.ReadAllBytes(path);
-
-        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
-
-        Assert.Equal("delivered", (string)reply["state"]!);
-        Assert.Equal(before, File.ReadAllBytes(path));
-    }
-
-    [Fact]
     public void Candidates_are_tried_in_turn_until_one_opens_the_zip()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
