@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Ppapd.ZipExtraction;
@@ -51,15 +52,30 @@ internal sealed class MessageHandler(
         }
         catch (InvalidRulesException e)
         {
-            log($"rules.yaml: {e.Message}");
+            Log($"rules.yaml: {e.Message}");
             Fail(reply, "rules.yaml cannot be used.");
         }
         catch (Exception e)
         {
-            log($"{request["type"]}: {e.GetType().Name}");
+            Log($"{request["type"]}: {e.GetType().Name}");
             Fail(reply, "The request failed.");
         }
         return reply;
+    }
+
+    /// <summary>
+    /// Writes <paramref name="line"/> to the log, or drops it when the log cannot be written, as <see cref="StopOnFailure"/>
+    /// does: another program holding the log open must neither stop the daemon nor leave a delivery unrecorded.
+    /// </summary>
+    private void Log(string line)
+    {
+        try
+        {
+            log(line);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private static void Fail(JsonObject reply, string error)
@@ -178,7 +194,7 @@ internal sealed class MessageHandler(
         var (tried, leftOut) = PasswordCandidates.Limit(candidates);
         if (leftOut > 0)
         {
-            log($"{type}: {leftOut} password candidates past the first {PasswordCandidates.MaxTried} were not tried");
+            Log($"{type}: {leftOut} password candidates past the first {PasswordCandidates.MaxTried} were not tried");
         }
         return tried;
     }
@@ -223,7 +239,7 @@ internal sealed class MessageHandler(
             {
                 continue;
             }
-            ledger.Record(DeliveryOf(zip.Mail.MessageId, zip.Sha256, folder, LogUnmarked(result)));
+            ledger.Record(DeliveryOf(zip.Mail.MessageId, zip.Sha256, folder, LogProblems(file, result)));
             foreach (var passwordMail in mailsHolding(candidate))
             {
                 ledger.RecordOpened(passwordMail, zip.Mail.MessageId);
@@ -259,7 +275,7 @@ internal sealed class MessageHandler(
     {
         foreach (var rule in rules)
         {
-            log($"subject_regex ran past {DeliveryFolder.MatchTimeout.TotalMilliseconds} ms and counted as not matching: {rule.SubjectRegex}");
+            Log($"subject_regex ran past {DeliveryFolder.MatchTimeout.TotalMilliseconds} ms and counted as not matching: {rule.SubjectRegex}");
         }
     }
 
@@ -302,7 +318,7 @@ internal sealed class MessageHandler(
         }
         catch (OutsideProjectsRootException e)
         {
-            log(e.Message);
+            Log(e.Message);
             throw new RefusedException("The delivery folder is not under projects_root.");
         }
     }
@@ -314,17 +330,33 @@ internal sealed class MessageHandler(
     }
 
     private Delivery DeliverZip(Mail mail, FileInfo zip, string sha256, DirectoryInfo folder) =>
-        DeliveryOf(mail.MessageId, sha256, folder, LogUnmarked(ZipDelivery.Deliver(zip, folder, password: null, work, applyMark)));
+        DeliveryOf(mail.MessageId, sha256, folder, LogProblems(zip, ZipDelivery.Deliver(zip, folder, password: null, work, applyMark)));
 
-    /// <summary>Logs how many delivered files could not take the internet mark of their ZIP (docs/PRD.md, F-4.9).</summary>
-    private ZipDeliveryResult LogUnmarked(ZipDeliveryResult result)
+    /// <summary>
+    /// Logs why <paramref name="zip"/> was blocked (F-4.3, F-4.6), or how many of its files could not take its internet mark (F-4.9).
+    /// </summary>
+    private ZipDeliveryResult LogProblems(FileInfo zip, ZipDeliveryResult result)
     {
+        if (result.Blocked is { } reason)
+        {
+            var entry = result.BlockedEntry is { } name ? $", entry {OnOneLine(name)}" : string.Empty;
+            Log($"Blocked {zip.FullName}: {reason}{entry}");
+        }
         if (result.Unmarked.Count > 0)
         {
-            log($"{result.Unmarked.Count} file(s) delivered from a ZIP could not take its internet mark; the delivery folder may not be on NTFS.");
+            Log($"{result.Unmarked.Count} file(s) delivered from a ZIP could not take its internet mark; the delivery folder may not be on NTFS.");
         }
         return result;
     }
+
+    /// <summary>
+    /// <paramref name="name"/> with every character that ends a line, controls or is invisible written as its code, so that
+    /// a name the sender chose cannot forge or hide a line of the log.
+    /// </summary>
+    private static string OnOneLine(string name) => string.Concat(name.Select(c =>
+        char.GetUnicodeCategory(c) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
+            ? $"\\u{(int)c:x4}"
+            : c.ToString()));
 
     private static Delivery DeliveryOf(string messageId, string sha256, DirectoryInfo folder, ZipDeliveryResult result) =>
         new(messageId, sha256, folder.FullName, [.. result.Written, .. result.Found], result.Blocked is not null);
@@ -379,7 +411,7 @@ internal sealed class MessageHandler(
             Text(mail, "messageId"),
             Text(mail, "conversationId"),
             from,
-            new MailMetadata(from, Text(mail, "subject"), DateTimeOffset.Parse(Text(mail, "received"), System.Globalization.CultureInfo.InvariantCulture)));
+            new MailMetadata(from, Text(mail, "subject"), DateTimeOffset.Parse(Text(mail, "received"), CultureInfo.InvariantCulture)));
     }
 
     private sealed record Mail(string MessageId, string ConversationId, string From, MailMetadata Metadata);

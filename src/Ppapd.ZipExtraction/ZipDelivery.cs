@@ -32,10 +32,10 @@ public static class ZipDelivery
     {
         applyMark ??= ZoneMark.Apply;
         using var folder = work.Create();
-        if (Prepare(zip, folder, password) is { } reason)
+        if (Prepare(zip, folder, password) is { } block)
         {
-            BlockedNotice.Write(destination, zip.Name, reason);
-            return new ZipDeliveryResult(reason, [zip.Name + ".blocked.txt"], [], []);
+            BlockedNotice.Write(destination, zip.Name, block.Reason);
+            return new ZipDeliveryResult(block.Reason, [zip.Name + ".blocked.txt"], [], [], block.EntryName);
         }
         List<CopyOutcome> outcomes;
         try
@@ -60,7 +60,7 @@ public static class ZipDelivery
 
     /// <summary>Extracts and, given a password, repacks <paramref name="zip"/> into <paramref name="folder"/>.</summary>
     /// <returns>Why the ZIP was blocked, or <c>null</c> when <paramref name="folder"/> holds what to deliver.</returns>
-    private static BlockReason? Prepare(FileInfo zip, WorkFolder folder, string? password)
+    private static (BlockReason Reason, string? EntryName)? Prepare(FileInfo zip, WorkFolder folder, string? password)
     {
         using (var source = zip.OpenRead())
         {
@@ -68,13 +68,13 @@ public static class ZipDelivery
             {
                 ZipExtractor.Extract(source, folder.Directory, password);
             }
-            catch (ZipSlipException)
+            catch (ZipSlipException e)
             {
-                return BlockReason.ZipSlip;
+                return (BlockReason.ZipSlip, e.EntryName);
             }
             catch (ZipTooLargeException)
             {
-                return BlockReason.TooLarge;
+                return (BlockReason.TooLarge, null);
             }
         }
         if (password is not null)
@@ -203,7 +203,9 @@ public static class ZipDelivery
 /// <param name="Written">The files written, the notice alone when blocked.</param>
 /// <param name="Found">The files not written because the same content was already there under these names (F-6.3).</param>
 /// <param name="Unmarked">The files of <paramref name="Written"/> that could not take the mark of the ZIP (F-4.9).</param>
-public sealed record ZipDeliveryResult(BlockReason? Blocked, IReadOnlyList<string> Written, IReadOnlyList<string> Found, IReadOnlyList<string> Unmarked);
+/// <param name="BlockedEntry">The name of the entry a <see cref="BlockReason.ZipSlip"/> ZIP was blocked for, as the sender wrote it: for the error log only (F-4.3).</param>
+public sealed record ZipDeliveryResult(
+    BlockReason? Blocked, IReadOnlyList<string> Written, IReadOnlyList<string> Found, IReadOnlyList<string> Unmarked, string? BlockedEntry = null);
 
 /// <summary>A ZIP that opened could not be copied into its delivery folder; told apart from a wrong password (docs/PRD.md, F-3.5).</summary>
 public sealed class DeliveryCopyException(Exception inner) : IOException("Copying into the delivery folder failed.", inner);
