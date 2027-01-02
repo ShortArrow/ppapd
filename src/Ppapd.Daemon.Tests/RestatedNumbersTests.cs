@@ -35,8 +35,8 @@ public class RestatedNumbersTests
     public void The_table_of_user_actions_states_how_long_a_waiting_record_is_kept()
     {
         Assert.Contains($"| デーモンが記録してから {Kept} 時間たつ |", ActionRow("J1"));
-        Assert.Contains($"| デーモンが記録してから {Kept} 時間たつ |", ActionRow("J2"));
-        Assert.Contains($"ブラウザを閉じ、{Kept} 時間より長く開かない | デーモンが記録してから {Kept} 時間たったら", ActionRow("J3"));
+        Assert.Contains($"| デーモンが候補を記録してから {Kept} 時間を超えて動き続け、", ActionRow("J2"));
+        Assert.Contains($"ブラウザを閉じ、{Kept} 時間より長く開かない |", ActionRow("J3"));
         Assert.Contains($"| 待機の記録が {Kept} 時間で消えた |", ActionRow("J4"));
         Assert.Contains($"ペアにしないので、ZIP は待機中のままになり、{Kept} 時間たつと記録が消える |", ActionRow("C12"));
         Assert.Contains($"あとから届いた ZIP は待機中のままになり、{Kept} 時間たつと記録が消える |", ActionRow("C13"));

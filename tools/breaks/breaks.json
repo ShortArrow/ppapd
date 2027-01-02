@@ -900,8 +900,8 @@
     "name": "table of user actions states a keep time in row J2 the code does not have",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "docs/USER-ACTIONS.md",
-    "old": "| パスワード候補が待機中である | デーモンが記録してから 24 時間たつ",
-    "new": "| パスワード候補が待機中である | デーモンが記録してから 23 時間たつ",
+    "old": "| パスワード候補が待機中である | デーモンが候補を記録してから 24 時間を超えて",
+    "new": "| パスワード候補が待機中である | デーモンが候補を記録してから 23 時間を超えて",
     "expects": [
       "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
     ]
@@ -912,16 +912,6 @@
     "file": "docs/USER-ACTIONS.md",
     "old": "ブラウザを閉じ、24 時間より長く",
     "new": "ブラウザを閉じ、23 時間より長く",
-    "expects": [
-      "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
-    ]
-  },
-  {
-    "name": "table of user actions states a keep time in row J3 the code does not have",
-    "project": "src/Ppapd.Daemon.Tests",
-    "file": "docs/USER-ACTIONS.md",
-    "old": "デーモンが記録してから 24 時間たったら",
-    "new": "デーモンが記録してから 23 時間たったら",
     "expects": [
       "The_table_of_user_actions_states_how_long_a_waiting_record_is_kept"
     ]
@@ -1185,6 +1175,164 @@
     "new": "(folder.Repacked, repacked => existing => existing.Name == repacked.Name && SameRepack(repacked, existing))",
     "expects": [
       "Given_the_name_of_the_zip_is_free_and_a_numbered_zip_is_the_same_repack_when_the_zip_is_delivered_then_no_repacked_zip_is_added"
+    ]
+  },
+  {
+    "name": "waiting records not purged when the daemon starts",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "DeleteExpired();",
+    "new": "_ = store;",
+    "expects": [
+      "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_starts_then_they_are_gone_before_any_message",
+      "Given_password_candidates_recorded_more_than_24_hours_before_when_the_daemon_is_started_and_gets_no_message_then_they_are_gone"
+    ]
+  },
+  {
+    "name": "waiting records not deleted while the daemon runs without a message",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "store.Purge(now());",
+    "new": "_ = now();",
+    "expects": [
+      "Given_password_candidates_wait_and_no_message_arrives_when_more_than_24_hours_pass_then_they_are_gone"
+    ]
+  },
+  {
+    "name": "failed deletion on the timer logged with its message",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "{e.GetType().Name}",
+    "new": "{e.Message}",
+    "expects": [
+      "Given_the_records_cannot_be_deleted_when_the_interval_passes_then_the_daemon_goes_on_and_logs_only_the_exception_type"
+    ]
+  },
+  {
+    "name": "deletion goes on after the daemon stopped",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "if (!stopped)",
+    "new": "if (true)",
+    "expects": [
+      "Given_the_daemon_stopped_when_the_interval_passes_then_the_records_are_left_alone"
+    ]
+  },
+  {
+    "name": "waiting records deleted beside an answer",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "if (!gate.TryEnter())",
+    "new": "if (false)",
+    "expects": [
+      "Given_a_message_is_being_answered_when_the_interval_passes_on_the_timer_thread_then_the_records_are_left_to_the_answer"
+    ]
+  },
+  {
+    "name": "unwritable log stops the daemon from the timer",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "catch (Exception)",
+    "new": "catch (InvalidCastException)",
+    "expects": [
+      "Given_neither_the_records_can_be_deleted_nor_the_log_written_when_the_interval_passes_then_the_daemon_goes_on"
+    ]
+  },
+  {
+    "name": "waiting records looked at every hour",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "TimeSpan.FromMinutes(1)",
+    "new": "TimeSpan.FromHours(1)",
+    "expects": [
+      "The_waiting_records_are_looked_at_every_minute"
+    ]
+  },
+  {
+    "name": "started daemon given no timer",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/DaemonHost.cs",
+    "old": "new WaitingRecordsExpiry(store, now, log, every)",
+    "new": "new WaitingRecordsExpiry(store, now, log, (_, _) => new MemoryStream())",
+    "expects": [
+      "Given_the_started_daemon_holds_waiting_password_candidates_when_more_than_24_hours_pass_without_a_message_then_its_timer_deletes_them"
+    ]
+  },
+  {
+    "name": "timer never calls its action",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/WaitingRecordsExpiry.cs",
+    "old": "new Timer(_ => action(), null, interval, interval)",
+    "new": "new Timer(_ => action(), null, Timeout.InfiniteTimeSpan, interval)",
+    "expects": [
+      "The_timer_calls_the_action_again_and_again_until_it_is_disposed",
+      "Given_the_started_daemon_holds_waiting_password_candidates_when_more_than_24_hours_pass_without_a_message_then_its_timer_deletes_them"
+    ]
+  },
+  {
+    "name": "password mail that comes again is not tried on the waiting zip",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (zips.Count == 0)",
+    "new": "if (zips.Count >= 0)",
+    "expects": [
+      "Given_password_candidates_were_deleted_while_the_clock_ran_a_day_ahead_when_the_zip_mail_is_opened_and_the_password_mail_comes_again_then_the_zip_is_delivered",
+      "Given_a_zip_still_waits_after_its_password_mail_was_used_for_another_zip_when_a_password_mail_not_yet_used_comes_then_the_zip_is_delivered"
+    ]
+  },
+  {
+    "name": "zip mail that comes again is not opened with the waiting candidates",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (waiting.Count == 0)",
+    "new": "if (waiting.Count >= 0)",
+    "expects": [
+      "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again"
+    ]
+  },
+  {
+    "name": "waiting zip records never deleted for their age",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "DELETE FROM waiting_zips WHERE recorded < $cutoff",
+    "new": "DELETE FROM waiting_zips WHERE recorded < $cutoff AND 1 = 0",
+    "expects": [
+      "Given_the_waiting_record_of_a_zip_was_deleted_while_the_clock_ran_a_day_ahead_when_the_password_mail_comes_then_it_waits_until_the_zip_mail_comes_again",
+      "Given_a_zip_waits_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays",
+      "Given_no_candidate_opened_a_zip_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays",
+      "Given_a_zip_changed_while_it_waited_when_its_record_is_deleted_while_the_clock_runs_a_day_ahead_then_its_mail_shows_no_state_and_the_zip_file_stays"
+    ]
+  },
+  {
+    "name": "used password mail that comes again is tried on a waiting zip",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "if (opened.Count > 0)",
+    "new": "if (opened.Count < 0)",
+    "expects": [
+      "Given_two_zips_wait_for_one_password_mail_and_the_record_of_one_was_deleted_while_the_clock_ran_ahead_when_the_password_mail_and_then_that_zip_mail_come_then_that_zip_still_waits",
+      "Given_two_zips_wait_for_one_password_mail_and_both_records_were_deleted_while_the_clock_ran_a_day_ahead_when_the_three_mails_come_again_then_the_zip_that_comes_second_still_waits"
+    ]
+  },
+  {
+    "name": "one password mail opens only the first of the zips that wait for it",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "zips.Select(zip => TryOpen",
+    "new": "zips.Take(1).Select(zip => TryOpen",
+    "expects": [
+      "Given_two_zips_wait_for_one_password_mail_when_the_password_mail_comes_then_both_zips_are_delivered"
+    ]
+  },
+  {
+    "name": "waiting password candidates deleted at exactly their 24 hours",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/PairingStore.cs",
+    "old": "DELETE FROM waiting_passwords WHERE recorded < $cutoff",
+    "new": "DELETE FROM waiting_passwords WHERE recorded <= $cutoff",
+    "expects": [
+      "Given_password_candidates_recorded_24_hours_before_when_the_daemon_starts_then_they_still_wait",
+      "Given_password_candidates_wait_and_no_message_arrives_when_24_hours_pass_then_they_still_wait"
     ]
   }
 ]
