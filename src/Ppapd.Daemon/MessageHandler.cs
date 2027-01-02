@@ -202,8 +202,7 @@ internal sealed class MessageHandler(
     /// <summary>
     /// Checks that the waiting ZIP is still the one recorded (F-3.3, F-3.4), then tries <paramref name="candidates"/> in turn
     /// until one delivers it (F-3.5). Each failed try leaves nothing behind (F-4.8). A failure to copy after the ZIP opened
-    /// is not a wrong password: it is thrown, and the ZIP keeps waiting. Nor is a blocked ZIP whose notice cannot be written:
-    /// it is logged and keeps waiting. Any other failure of a try counts as a wrong password.
+    /// is not a wrong password: it is thrown, and the ZIP keeps waiting. Any other failure of a try counts as a wrong password.
     /// </summary>
     /// <param name="mailsHolding">The password mails a candidate came from; those of the candidate that opens the ZIP are recorded as having opened it (F-6.4).</param>
     /// <exception cref="DeliveryCopyException">The ZIP opened but copying into its delivery folder failed.</exception>
@@ -235,13 +234,6 @@ internal sealed class MessageHandler(
             {
                 RemoveIfEmpty(created);
                 throw;
-            }
-            catch (BlockedNoticeException e)
-            {
-                RemoveIfEmpty(created);
-                LogBlocked(file, e.Reason, e.EntryName);
-                store.SetState(zip.Mail.MessageId, zip.Sha256, PairingState.Waiting);
-                return DeliveryState.Waiting;
             }
             catch (Exception)
             {
@@ -337,39 +329,28 @@ internal sealed class MessageHandler(
         return ZipExtractor.IsEncrypted(stream);
     }
 
-    private Delivery DeliverZip(Mail mail, FileInfo zip, string sha256, DirectoryInfo folder)
-    {
-        try
-        {
-            return DeliveryOf(mail.MessageId, sha256, folder, LogProblems(zip, ZipDelivery.Deliver(zip, folder, password: null, work, applyMark)));
-        }
-        catch (BlockedNoticeException e)
-        {
-            LogBlocked(zip, e.Reason, e.EntryName);
-            throw;
-        }
-    }
+    private Delivery DeliverZip(Mail mail, FileInfo zip, string sha256, DirectoryInfo folder) =>
+        DeliveryOf(mail.MessageId, sha256, folder, LogProblems(zip, ZipDelivery.Deliver(zip, folder, password: null, work, applyMark)));
 
     /// <summary>
-    /// Logs why <paramref name="zip"/> was blocked (F-4.3, F-4.6), or how many of its files could not take its internet mark (F-4.9).
+    /// Logs why <paramref name="zip"/> was blocked (F-4.3, F-4.6) and whether its notice is missing, or how many of its files could not take its internet mark (F-4.9).
     /// </summary>
     private ZipDeliveryResult LogProblems(FileInfo zip, ZipDeliveryResult result)
     {
         if (result.Blocked is { } reason)
         {
-            LogBlocked(zip, reason, result.BlockedEntry);
+            var entry = result.BlockedEntry is { } name ? $", entry {OnOneLine(name)}" : string.Empty;
+            Log($"Blocked {zip.FullName}: {reason}{entry}");
+            if (result.Written.Count == 0)
+            {
+                Log($"The notice of {zip.FullName} could not be written to its delivery folder.");
+            }
         }
         if (result.Unmarked.Count > 0)
         {
             Log($"{result.Unmarked.Count} file(s) delivered from a ZIP could not take its internet mark; the delivery folder may not be on NTFS.");
         }
         return result;
-    }
-
-    private void LogBlocked(FileInfo zip, BlockReason reason, string? entryName)
-    {
-        var entry = entryName is { } name ? $", entry {OnOneLine(name)}" : string.Empty;
-        Log($"Blocked {zip.FullName}: {reason}{entry}");
     }
 
     /// <summary>

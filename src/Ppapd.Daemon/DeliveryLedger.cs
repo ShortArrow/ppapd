@@ -8,7 +8,7 @@ namespace Ppapd.Daemon;
 /// <param name="Sha256">The SHA-256 of the received file, in hexadecimal.</param>
 /// <param name="Folder">The delivery folder.</param>
 /// <param name="FileNames">The files written, and those found there already with the same content, relative to <paramref name="Folder"/>.</param>
-/// <param name="Blocked">Whether the file was a blocked ZIP (F-4.7), <paramref name="FileNames"/> then holding its notice.</param>
+/// <param name="Blocked">Whether the file was a blocked ZIP (F-4.7), <paramref name="FileNames"/> then holding its notice, or nothing when it could not be written.</param>
 internal sealed record Delivery(string MessageId, string Sha256, string Folder, IReadOnlyList<string> FileNames, bool Blocked = false);
 
 /// <summary>The delivery ledger in SQLite (docs/PRD.md, F-6.4 and F-6.5).</summary>

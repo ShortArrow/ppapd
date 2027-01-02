@@ -12,7 +12,7 @@ public static class ZipDelivery
     /// Each file copied there, the repacked ZIP included, takes the internet mark of <paramref name="zip"/>, or none when
     /// it has none, in place of any mark an entry wrote (F-4.9); a file that could not take it is named in the result.
     /// When the ZIP is blocked (F-4.3, F-4.6), writes only
-    /// <c>&lt;ZIP name&gt;.blocked.txt</c> there (F-4.7), which takes no mark.
+    /// <c>&lt;ZIP name&gt;.blocked.txt</c> there (F-4.7), which takes no mark; when that cannot be written, the result names no file.
     /// The work folder is deleted in every case.
     /// </summary>
     /// <param name="zip">The ZIP in the download folder.</param>
@@ -28,22 +28,14 @@ public static class ZipDelivery
     /// <exception cref="DeliveryCopyException">
     /// The ZIP opened but copying into <paramref name="destination"/> failed; what was copied has been removed (F-4.8).
     /// </exception>
-    /// <exception cref="BlockedNoticeException">The ZIP was blocked and its notice could not be written.</exception>
     public static ZipDeliveryResult Deliver(FileInfo zip, DirectoryInfo destination, string? password, WorkFolders work, Func<FileInfo, byte[]?, bool>? applyMark = null)
     {
         applyMark ??= ZoneMark.Apply;
         using var folder = work.Create();
         if (Prepare(zip, folder, password) is { } block)
         {
-            try
-            {
-                BlockedNotice.Write(destination, zip.Name, block.Reason);
-            }
-            catch (Exception e)
-            {
-                throw new BlockedNoticeException(block.Reason, block.EntryName, e);
-            }
-            return new ZipDeliveryResult(block.Reason, [zip.Name + ".blocked.txt"], [], [], block.EntryName);
+            IReadOnlyList<string> written = CouldWriteNotice(destination, zip.Name, block.Reason) ? [zip.Name + ".blocked.txt"] : [];
+            return new ZipDeliveryResult(block.Reason, written, [], [], block.EntryName);
         }
         List<CopyOutcome> outcomes;
         try
@@ -61,6 +53,19 @@ public static class ZipDelivery
             copied.Select(file => RelativeName(file, destination)).ToList(),
             outcomes.Where(outcome => !outcome.Copied).Select(outcome => RelativeName(outcome.File, destination)).ToList(),
             copied.Where(file => !applyMark(file, mark)).Select(file => RelativeName(file, destination)).ToList());
+    }
+
+    private static bool CouldWriteNotice(DirectoryInfo destination, string zipName, BlockReason reason)
+    {
+        try
+        {
+            BlockedNotice.Write(destination, zipName, reason);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static string RelativeName(FileInfo file, DirectoryInfo destination) =>
@@ -208,25 +213,12 @@ public static class ZipDelivery
 
 /// <summary>What <see cref="ZipDelivery.Deliver"/> did, names relative to the delivery folder with <c>/</c> between folders.</summary>
 /// <param name="Blocked">Why the ZIP was blocked, or <c>null</c> when it was delivered.</param>
-/// <param name="Written">The files written, the notice alone when blocked.</param>
+/// <param name="Written">The files written; when blocked, the notice alone, or nothing when it could not be written.</param>
 /// <param name="Found">The files not written because the same content was already there under these names (F-6.3).</param>
 /// <param name="Unmarked">The files of <paramref name="Written"/> that could not take the mark of the ZIP (F-4.9).</param>
 /// <param name="BlockedEntry">The name of the entry a <see cref="BlockReason.ZipSlip"/> ZIP was blocked for, as the sender wrote it: for the error log only (F-4.3).</param>
 public sealed record ZipDeliveryResult(
     BlockReason? Blocked, IReadOnlyList<string> Written, IReadOnlyList<string> Found, IReadOnlyList<string> Unmarked, string? BlockedEntry = null);
-
-/// <summary>A ZIP was blocked but the notice that tells the user so (docs/PRD.md, F-4.7) could not be written; told apart from a wrong password.</summary>
-/// <param name="reason">Why the ZIP was blocked.</param>
-/// <param name="entryName">As <see cref="ZipDeliveryResult.BlockedEntry"/>.</param>
-/// <param name="inner">Why the notice could not be written.</param>
-public sealed class BlockedNoticeException(BlockReason reason, string? entryName, Exception inner) : IOException("The notice of a blocked ZIP could not be written.", inner)
-{
-    /// <summary>Why the ZIP was blocked.</summary>
-    public BlockReason Reason { get; } = reason;
-
-    /// <summary>As <see cref="ZipDeliveryResult.BlockedEntry"/>.</summary>
-    public string? EntryName { get; } = entryName;
-}
 
 /// <summary>A ZIP that opened could not be copied into its delivery folder; told apart from a wrong password (docs/PRD.md, F-3.5).</summary>
 public sealed class DeliveryCopyException(Exception inner) : IOException("Copying into the delivery folder failed.", inner);

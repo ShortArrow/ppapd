@@ -611,7 +611,7 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
-    public void Given_the_notice_of_a_blocked_zip_cannot_be_written_when_its_password_mail_arrives_then_the_zip_still_waits_and_its_path_and_reason_are_logged()
+    public void Given_the_notice_cannot_be_written_when_an_encrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it()
     {
         var path = SaveEncryptedZip();
         var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(path)).Replace("readme.txt", "../adm.txt");
@@ -621,42 +621,22 @@ public sealed class MessageHandlerTests : IDisposable
 
         var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
 
-        Assert.Equal("waiting", (string)reply["state"]!);
-        Assert.Equal(DeliveryState.Waiting, store.StateOf("<m1@example.co.jp>"));
-        var line = Assert.Single(log);
-        Assert.Contains(path, line);
-        Assert.Contains("../adm.txt", line);
+        Assert.Equal("blocked", (string)reply["state"]!);
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("../adm.txt"));
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("notice"));
     }
 
     [Fact]
-    public void Given_the_notice_of_an_unencrypted_zip_cannot_be_written_when_it_is_blocked_then_its_path_and_reason_are_logged()
+    public void Given_the_notice_cannot_be_written_when_an_unencrypted_zip_is_blocked_then_its_mail_shows_blocked_and_the_log_names_it()
     {
         var path = SaveZip("見積書.zip", "../outside.txt");
         Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, "見積書.zip.blocked.txt"));
 
         var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
 
-        Assert.False((bool)reply["ok"]!);
+        Assert.Equal("blocked", (string)reply["state"]!);
         Assert.Contains(log, line => line.Contains(path) && line.Contains("../outside.txt"));
-    }
-
-    [Fact]
-    public void Given_two_zips_wait_and_the_notice_of_the_newer_cannot_be_written_when_their_password_mail_arrives_then_the_older_is_delivered()
-    {
-        var older = SaveEncryptedZip();
-        var newer = Path.Combine(downloads.FullName, "stopped.zip");
-        var renamed = Encoding.Latin1.GetString(File.ReadAllBytes(older)).Replace("readme.txt", "../adm.txt");
-        File.WriteAllBytes(newer, Encoding.Latin1.GetBytes(renamed));
-        Handler.Handle(Request("download", ("mail", Mail()), ("path", older)));
-        Handler.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>", received: Received.AddSeconds(30))), ("path", newer)));
-        Directory.CreateDirectory(Path.Combine(DeliveryFolder.FullName, "stopped.zip.blocked.txt"));
-
-        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
-
-        Assert.Equal("waiting", (string)reply["state"]!);
-        var states = Handler.Handle(Request("status", ("messageIds", new JsonArray("<m1@example.co.jp>", "<m2@example.co.jp>"))))["states"]!;
-        Assert.Equal("delivered", (string)states["<m1@example.co.jp>"]!);
-        Assert.Equal("waiting", (string)states["<m2@example.co.jp>"]!);
+        Assert.Contains(log, line => line.Contains(path) && line.Contains("notice"));
     }
 
     [Fact]
