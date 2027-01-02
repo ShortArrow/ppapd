@@ -1334,5 +1334,35 @@
       "Given_password_candidates_recorded_24_hours_before_when_the_daemon_starts_then_they_still_wait",
       "Given_password_candidates_wait_and_no_message_arrives_when_24_hours_pass_then_they_still_wait"
     ]
+  },
+  {
+    "name": "waiting candidates that opened nothing are kept",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "foreach (var passwords in waiting)",
+    "new": "foreach (var passwords in waiting.Where(_ => store.StateOf(zip.Mail.MessageId) == DeliveryState.None))",
+    "expects": [
+      "Given_a_password_mail_that_came_first_holds_only_wrong_candidates_when_the_zip_arrives_then_the_candidates_are_dropped_and_the_zip_waits_for_a_new_password_mail"
+    ]
+  },
+  {
+    "name": "encrypted zip removed from the download folder once delivered",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "store.RemoveZip(zip.Mail.MessageId, zip.Sha256);",
+    "new": "store.RemoveZip(zip.Mail.MessageId, zip.Sha256); file.Delete();",
+    "expects": [
+      "An_encrypted_zip_opened_and_delivered_stays_in_the_download_folder_as_it_was"
+    ]
+  },
+  {
+    "name": "unencrypted zip removed from the download folder once delivered",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "ledger.Record(isZip ? DeliverZip(mail, file, sha256, folder) : DeliverFile(mail, file, sha256, folder));",
+    "new": "ledger.Record(isZip ? DeliverZip(mail, file, sha256, folder) : DeliverFile(mail, file, sha256, folder)); if (isZip) { file.Delete(); }",
+    "expects": [
+      "An_unencrypted_zip_delivered_stays_in_the_download_folder_as_it_was"
+    ]
   }
 ]

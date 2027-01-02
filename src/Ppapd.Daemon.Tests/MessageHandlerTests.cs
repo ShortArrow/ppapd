@@ -468,6 +468,46 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_a_password_mail_that_came_first_holds_only_wrong_candidates_when_the_zip_arrives_then_the_candidates_are_dropped_and_the_zip_waits_for_a_new_password_mail()
+    {
+        Handler.Handle(PasswordMail(messageId: "<wrong@example.co.jp>", passwords: ["wrong"]));
+
+        var failed = Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
+        var wrongMail = Status("<wrong@example.co.jp>");
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("extractFailed", (string)failed["state"]!);
+        Assert.Equal(DeliveryState.None, wrongMail);
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Equal(SampleFiles, DeliveredFiles());
+    }
+
+    [Fact]
+    public void An_encrypted_zip_opened_and_delivered_stays_in_the_download_folder_as_it_was()
+    {
+        var path = SaveEncryptedZip();
+        var before = File.ReadAllBytes(path);
+        Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        var reply = Handler.Handle(PasswordMail(passwords: ["Sample-Pass-2026"]));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void An_unencrypted_zip_delivered_stays_in_the_download_folder_as_it_was()
+    {
+        var path = SaveZip("図面一式.zip", "図面/A-001.txt");
+        var before = File.ReadAllBytes(path);
+
+        var reply = Handler.Handle(Request("download", ("mail", Mail()), ("path", path)));
+
+        Assert.Equal("delivered", (string)reply["state"]!);
+        Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    [Fact]
     public void Candidates_are_tried_in_turn_until_one_opens_the_zip()
     {
         Handler.Handle(Request("download", ("mail", Mail()), ("path", SaveEncryptedZip())));
