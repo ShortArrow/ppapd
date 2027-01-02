@@ -52,15 +52,30 @@ internal sealed class MessageHandler(
         }
         catch (InvalidRulesException e)
         {
-            log($"rules.yaml: {e.Message}");
+            Log($"rules.yaml: {e.Message}");
             Fail(reply, "rules.yaml cannot be used.");
         }
         catch (Exception e)
         {
-            log($"{request["type"]}: {e.GetType().Name}");
+            Log($"{request["type"]}: {e.GetType().Name}");
             Fail(reply, "The request failed.");
         }
         return reply;
+    }
+
+    /// <summary>
+    /// Writes <paramref name="line"/> to the log, or drops it when the log cannot be written, as <see cref="StopOnFailure"/>
+    /// does: another program holding the log open must neither stop the daemon nor leave a delivery unrecorded.
+    /// </summary>
+    private void Log(string line)
+    {
+        try
+        {
+            log(line);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private static void Fail(JsonObject reply, string error)
@@ -179,7 +194,7 @@ internal sealed class MessageHandler(
         var (tried, leftOut) = PasswordCandidates.Limit(candidates);
         if (leftOut > 0)
         {
-            log($"{type}: {leftOut} password candidates past the first {PasswordCandidates.MaxTried} were not tried");
+            Log($"{type}: {leftOut} password candidates past the first {PasswordCandidates.MaxTried} were not tried");
         }
         return tried;
     }
@@ -260,7 +275,7 @@ internal sealed class MessageHandler(
     {
         foreach (var rule in rules)
         {
-            log($"subject_regex ran past {DeliveryFolder.MatchTimeout.TotalMilliseconds} ms and counted as not matching: {rule.SubjectRegex}");
+            Log($"subject_regex ran past {DeliveryFolder.MatchTimeout.TotalMilliseconds} ms and counted as not matching: {rule.SubjectRegex}");
         }
     }
 
@@ -303,7 +318,7 @@ internal sealed class MessageHandler(
         }
         catch (OutsideProjectsRootException e)
         {
-            log(e.Message);
+            Log(e.Message);
             throw new RefusedException("The delivery folder is not under projects_root.");
         }
     }
@@ -325,11 +340,11 @@ internal sealed class MessageHandler(
         if (result.Blocked is { } reason)
         {
             var entry = result.BlockedEntry is { } name ? $", entry {OnOneLine(name)}" : string.Empty;
-            log($"Blocked {zip.FullName}: {reason}{entry}");
+            Log($"Blocked {zip.FullName}: {reason}{entry}");
         }
         if (result.Unmarked.Count > 0)
         {
-            log($"{result.Unmarked.Count} file(s) delivered from a ZIP could not take its internet mark; the delivery folder may not be on NTFS.");
+            Log($"{result.Unmarked.Count} file(s) delivered from a ZIP could not take its internet mark; the delivery folder may not be on NTFS.");
         }
         return result;
     }

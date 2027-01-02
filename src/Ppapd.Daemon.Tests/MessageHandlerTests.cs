@@ -315,6 +315,33 @@ public sealed class MessageHandlerTests : IDisposable
     }
 
     [Fact]
+    public void Given_the_log_cannot_be_written_when_a_zip_is_blocked_then_the_block_is_recorded_and_the_next_file_is_delivered()
+    {
+        var unlogged = HandlerWhoseLogCannotBeWritten();
+
+        var blocked = unlogged.Handle(Request("download", ("mail", Mail()), ("path", SaveZip("見積書.zip", "../outside.txt"))));
+        var next = unlogged.Handle(Request("download", ("mail", Mail(messageId: "<m2@example.co.jp>")), ("path", SaveDownload("図面.pdf", "pdf\n"))));
+
+        Assert.Equal("blocked", (string)blocked["state"]!);
+        Assert.Equal(DeliveryState.Blocked, ledger.StateOf("<m1@example.co.jp>"));
+        Assert.Equal("delivered", (string)next["state"]!);
+    }
+
+    [Fact]
+    public void Given_the_log_cannot_be_written_when_a_request_fails_then_it_is_answered_with_an_error()
+    {
+        settings = () => throw new InvalidRulesException("unreadable");
+
+        var reply = HandlerWhoseLogCannotBeWritten().Handle(Request("match", ("mail", Mail())));
+
+        Assert.False((bool)reply["ok"]!);
+    }
+
+    private MessageHandler HandlerWhoseLogCannotBeWritten() => new(
+        settings, ledger, store, hashes, new WorkFolders(temp.CreateSubdirectory("work")), () => now, revealed.Add,
+        _ => throw new IOException("held by another program"));
+
+    [Fact]
     public void A_download_outside_the_download_folder_is_refused_and_nothing_is_delivered()
     {
         var outside = Path.Combine(temp.FullName, "secret.txt");

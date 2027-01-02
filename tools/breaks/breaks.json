@@ -1359,7 +1359,7 @@
     "name": "blocked zip not logged",
     "project": "src/Ppapd.Daemon.Tests",
     "file": "src/Ppapd.Daemon/MessageHandler.cs",
-    "old": "log($\"Blocked {zip.FullName}: {reason}{entry}\");",
+    "old": "Log($\"Blocked {zip.FullName}: {reason}{entry}\");",
     "new": "",
     "expects": [
       "A_zip_blocked_for_zip_slip_is_logged_with_its_path_and_the_name_of_the_entry",
@@ -1375,6 +1375,17 @@
     "new": "entry {name}",
     "expects": [
       "Given_an_entry_name_holding_line_breaks_when_its_zip_is_blocked_then_the_log_gains_one_line"
+    ]
+  },
+  {
+    "name": "log that cannot be written stops the daemon",
+    "project": "src/Ppapd.Daemon.Tests",
+    "file": "src/Ppapd.Daemon/MessageHandler.cs",
+    "old": "            log(line);\n        }\n        catch (Exception)",
+    "new": "            log(line);\n        }\n        catch (Exception) when (line.Length < 0)",
+    "expects": [
+      "Given_the_log_cannot_be_written_when_a_zip_is_blocked_then_the_block_is_recorded_and_the_next_file_is_delivered",
+      "Given_the_log_cannot_be_written_when_a_request_fails_then_it_is_answered_with_an_error"
     ]
   }
 ]

@@ -122,7 +122,7 @@ When の「ファイルが届く」は、ブラウザ拡張がダウンロード
 | 番号 | Given | When | Then | 出どころ | テスト | 今の動き |
 | --- | --- | --- | --- | --- | --- | --- |
 | H1 | ファイルを配送してある | 利用者がダウンロードフォルダーの元のファイルを消す | 配送済みのファイルと状態は変わらない | 推測 | なし | 合う（読んだだけ） |
-| H2 | 利用者が別のソフトで `ppapd.log` を開いていて、ほかのプログラムがこのファイルに書き込めない | 配送で失敗が起きる | デーモンは動き続ける | 推測 | `A_log_that_cannot_be_written_still_stops_the_daemon_with_the_failure_code`（止まるときの終了コードだけ） | 違う（読んだだけ）。失敗をログに書けないとデーモンが止まり、ブラウザが起動し直すまで何も配送されない。ZIP の配送で、ファイルを配送先に置いたあとにログへの書き込みに失敗すると、その配送は配送台帳に記録されない |
+| H2 | 利用者が別のソフトで `ppapd.log` を開いていて、ほかのプログラムがこのファイルに書き込めない | 配送で失敗が起きる | デーモンは動き続ける | 推測 | `Given_the_log_cannot_be_written_when_a_request_fails_then_it_is_answered_with_an_error`、`Given_the_log_cannot_be_written_when_a_zip_is_blocked_then_the_block_is_recorded_and_the_next_file_is_delivered` | 合う。書き込めなかった失敗はログに残らない |
 
 ## 中断と同時の操作
 
